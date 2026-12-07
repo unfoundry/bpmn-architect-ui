@@ -130,6 +130,11 @@ class BPMNApiClient {
    * If API service is offline, attempts to read direct {id}.json from dataStaticServeUrl!
    */
   async fetchDiagramMetadata(id) {
+    if (id === "local_draft" && window.BPMN_APP && window.BPMN_APP.getLocalDraftMeta) {
+      const localMeta = window.BPMN_APP.getLocalDraftMeta();
+      if (localMeta) return localMeta;
+    }
+
     const cleanId = encodeURIComponent(id);
     const url = `${this.baseUrl}/api/diagram/${cleanId}`;
     try {
@@ -191,6 +196,29 @@ class BPMNApiClient {
    * dataStaticServeUrl is configured (e.g. static IIS directory), fetches directly from there!
    */
   async fetchDiagramXml(id) {
+    if (id === "local_draft") {
+      const localXml = localStorage.getItem("bpmn_draft_local_draft");
+      if (localXml) return localXml;
+      return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" ' +
+        'xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" ' +
+        'xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" ' +
+        'id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">\n' +
+        '  <bpmn:process id="Process_local_draft" isExecutable="false">\n' +
+        '    <bpmn:startEvent id="StartEvent_1" name="Start"/>\n' +
+        '  </bpmn:process>\n' +
+        '  <bpmndi:BPMNDiagram id="BPMNDiagram_1">\n' +
+        '    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_local_draft">\n' +
+        '      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_1" bpmnElement="StartEvent_1">\n' +
+        '        <dc:Bounds x="179" y="99" width="36" height="36"/>\n' +
+        '      </bpmndi:BPMNShape>\n' +
+        '    </bpmndi:BPMNPlane>\n' +
+        '  </bpmndi:BPMNDiagram>\n' +
+        '</bpmn:definitions>'
+      );
+    }
+
     const cleanId = encodeURIComponent(id);
     const apiUrl = `${this.baseUrl}/api/diagram/${cleanId}/xml`;
 

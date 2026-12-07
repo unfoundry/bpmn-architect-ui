@@ -255,6 +255,44 @@ window.BPMN_APP = {
   },
 
   /**
+   * Single offline-created browser draft helpers (max 1 local-only diagram).
+   */
+  LOCAL_DRAFT_ID: "local_draft",
+
+  getLocalDraftMeta() {
+    try {
+      const raw = localStorage.getItem("bpmn_local_draft_meta");
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  },
+
+  saveLocalDraft(meta, xml = null) {
+    const cleanMeta = {
+      id: this.LOCAL_DRAFT_ID,
+      friendly_name: (meta && meta.friendly_name) || "Offline Draft",
+      project_name: (meta && meta.project_name) || "",
+      project_description: (meta && meta.project_description) || "",
+      folder_path: (meta && meta.folder_path) || "/",
+      visibility: (meta && meta.visibility) || "public",
+      author: (this.user && this.user.username) || localStorage.getItem("bpmn_user") || "local-user",
+      updated_at: new Date().toISOString(),
+      _isLocalOnly: true,
+    };
+    localStorage.setItem("bpmn_local_draft_meta", JSON.stringify(cleanMeta));
+    if (typeof xml === "string") {
+      localStorage.setItem(`bpmn_draft_${this.LOCAL_DRAFT_ID}`, xml);
+    }
+    return cleanMeta;
+  },
+
+  clearLocalDraft() {
+    localStorage.removeItem("bpmn_local_draft_meta");
+    localStorage.removeItem(`bpmn_draft_${this.LOCAL_DRAFT_ID}`);
+  },
+
+  /**
    * Formats an ISO date or timestamp into a friendly relative string (e.g. "5m ago", "2h ago", "yesterday", "3d ago").
    */
   timeAgo(dateInput) {

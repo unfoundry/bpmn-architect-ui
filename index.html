@@ -267,7 +267,43 @@
           return matchCat && matchTerm;
         });
 
-        if (filtered.length === 0) {
+        const localDraft = window.BPMN_APP && window.BPMN_APP.getLocalDraftMeta ? window.BPMN_APP.getLocalDraftMeta() : null;
+        if (localDraft) {
+          const timeStr = localDraft.updated_at ? window.BPMN_APP.timeAgo(localDraft.updated_at) : "";
+          const publishBtn = !this.isOffline
+            ? `<button type="button" class="btn btn-success btn-sm px-2 fw-bold" onclick="libraryApp.publishLocalDraft()" title="Save local draft to a folder on the server"><i class="bi bi-cloud-upload me-1"></i>Publish</button>`
+            : "";
+          html += `
+            <div class="col-md-6 col-lg-4 mb-4">
+              <div class="card h-100 process-card shadow-sm border-primary" style="border-style: dashed !important;">
+                <div class="process-preview-box" onclick="window.location.href='edit/?id=local_draft'" title="Open local browser draft">
+                  <img src="assets/img/bpmn-architect-logo.svg" alt="Local Draft" style="opacity:0.45; width:52px;">
+                </div>
+                <div class="card-body p-3 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="card-title fw-bold text-truncate mb-0" style="max-width: 185px;" title="${localDraft.friendly_name}">
+                      <a href="edit/?id=local_draft" class="text-dark text-decoration-none">${localDraft.friendly_name}</a>
+                    </h6>
+                    <div class="d-flex align-items-center gap-1">
+                      <span class="badge bg-primary text-white"><i class="bi bi-laptop me-1"></i>Local Draft</span>
+                      <button class="btn btn-link text-muted p-0 ms-1" title="Discard local draft" onclick="libraryApp.discardLocalDraft(event)"><i class="bi bi-x-circle"></i></button>
+                    </div>
+                  </div>
+                  <p class="small text-muted mb-2 text-truncate">${localDraft.project_name || "Browser Cached Draft (Only 1 allowed)"}</p>
+                  <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+                    <span class="small text-muted text-truncate" style="font-size: 0.72rem;"><i class="bi bi-hdd me-1"></i>Browser${timeStr ? ` &bull; ${timeStr}` : ""}</span>
+                    <div class="btn-group btn-group-sm">
+                      ${publishBtn}
+                      <a href="edit/?id=local_draft" class="btn btn-outline-primary btn-sm fw-bold"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (filtered.length === 0 && !localDraft) {
           container.innerHTML = `<div class="col-12 text-center py-4 text-muted small">No templates match your search.</div>`;
           return;
         }
@@ -496,19 +532,60 @@
                     <i class="bi bi-hdd-network text-primary fs-3"></i>
                     <div>
                       <h6 class="fw-bold mb-1 text-dark">Offline / Static Storage Mode</h6>
-                      <p class="small text-muted mb-0">API service is unreachable. Showing your recently visited diagrams served directly from static filestore.</p>
+                      <p class="small text-muted mb-0">API service is unreachable. Showing your recently visited diagrams, plus you can create 1 local browser draft.</p>
                     </div>
                   </div>
-                  <button class="btn btn-sm btn-outline-primary fw-semibold" onclick="libraryApp.refresh()">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Retry API Connection
-                  </button>
+                  <div class="d-flex align-items-center gap-2">
+                    <button class="btn btn-sm btn-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#newDiagramModal">
+                      <i class="bi bi-plus-lg me-1"></i> New Local Draft
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary fw-semibold" onclick="libraryApp.refresh()">
+                      <i class="bi bi-arrow-clockwise me-1"></i> Retry API Connection
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           `;
         }
 
-        if (filtered.length === 0) {
+        const localDraft = window.BPMN_APP && window.BPMN_APP.getLocalDraftMeta ? window.BPMN_APP.getLocalDraftMeta() : null;
+        if (localDraft) {
+          const timeStr = localDraft.updated_at ? window.BPMN_APP.timeAgo(localDraft.updated_at) : "";
+          const publishBtn = !this.isOffline
+            ? `<button type="button" class="btn btn-success btn-sm px-2 fw-bold" onclick="libraryApp.publishLocalDraft()" title="Save local draft to a folder on the server"><i class="bi bi-cloud-upload me-1"></i>Publish</button>`
+            : "";
+          html += `
+            <div class="col-md-6 col-lg-4 mb-4">
+              <div class="card h-100 process-card shadow-sm border-primary" style="border-style: dashed !important;">
+                <div class="process-preview-box" onclick="window.location.href='edit/?id=local_draft'" title="Open local browser draft">
+                  <img src="assets/img/bpmn-architect-logo.svg" alt="Local Draft" style="opacity:0.45; width:52px;">
+                </div>
+                <div class="card-body p-3 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="card-title fw-bold text-truncate mb-0" style="max-width: 185px;" title="${localDraft.friendly_name}">
+                      <a href="edit/?id=local_draft" class="text-dark text-decoration-none">${localDraft.friendly_name}</a>
+                    </h6>
+                    <div class="d-flex align-items-center gap-1">
+                      <span class="badge bg-primary text-white"><i class="bi bi-laptop me-1"></i>Local Draft</span>
+                      <button class="btn btn-link text-muted p-0 ms-1" title="Discard local draft" onclick="libraryApp.discardLocalDraft(event)"><i class="bi bi-x-circle"></i></button>
+                    </div>
+                  </div>
+                  <p class="small text-muted mb-2 text-truncate">${localDraft.project_name || "Browser Cached Draft (Only 1 allowed)"}</p>
+                  <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-2">
+                    <span class="small text-muted text-truncate" style="font-size: 0.72rem;"><i class="bi bi-hdd me-1"></i>Browser${timeStr ? ` &bull; ${timeStr}` : ""}</span>
+                    <div class="btn-group btn-group-sm">
+                      ${publishBtn}
+                      <a href="edit/?id=local_draft" class="btn btn-outline-primary btn-sm fw-bold"><i class="bi bi-pencil-square me-1"></i>Edit</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (filtered.length === 0 && !localDraft) {
           html += `
             <div class="col-12 text-center py-5">
               <i class="bi bi-diagram-3 text-muted" style="font-size: 3rem;"></i>
@@ -619,6 +696,34 @@
         }
 
         try {
+          if (this.isOffline) {
+            const existing = window.BPMN_APP.getLocalDraftMeta();
+            if (existing) {
+              const overwrite = await Swal.fire({
+                title: "Replace Existing Local Draft?",
+                text: `Only 1 offline browser draft is supported. Replace "${existing.friendly_name}"?`,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Replace Draft",
+                confirmButtonColor: "#158cba",
+              });
+              if (!overwrite.isConfirmed) return;
+            }
+            window.BPMN_APP.saveLocalDraft({
+              friendly_name: friendlyName,
+              project_name: projectName,
+              project_description: projectDesc,
+              visibility: "public",
+              folder_path: "/",
+            }, initialXml || undefined);
+
+            const modalEl = document.getElementById("newDiagramModal");
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+            window.location.href = "edit/?id=local_draft";
+            return;
+          }
+
           const res = await this.api.createDiagram(friendlyName, projectName, projectDesc, initialXml, visibility, folderPath);
           const modalEl = document.getElementById("newDiagramModal");
           const modal = bootstrap.Modal.getInstance(modalEl);
@@ -628,6 +733,72 @@
           window.location.href = `edit/?id=${encodeURIComponent(res.id)}`;
         } catch (err) {
           Swal.fire({ icon: "error", title: "Creation Failed", text: err.message });
+        }
+      }
+
+      async publishLocalDraft() {
+        const meta = window.BPMN_APP.getLocalDraftMeta();
+        if (!meta) return;
+        const xml = await this.api.fetchDiagramXml("local_draft");
+        const folderOptions = (this.folders || []).map(f => `<option value="${f.path}">`).join("");
+
+        const { value: formValues } = await Swal.fire({
+          title: "Publish Local Draft to Server",
+          html: `
+            <div class="text-start">
+              <label class="form-label small fw-bold">Flow Name</label>
+              <input id="swal-pub-name" class="form-control form-control-sm mb-2" value="${meta.friendly_name || ""}">
+              <label class="form-label small fw-bold">Folder Path</label>
+              <input id="swal-pub-folder" list="swal-pub-folders" class="form-control form-control-sm mb-2" value="${meta.folder_path || "/"}" placeholder="/ or /Clinical/Emergency">
+              <datalist id="swal-pub-folders">${folderOptions}</datalist>
+              <label class="form-label small fw-bold">Visibility</label>
+              <select id="swal-pub-vis" class="form-select form-select-sm">
+                <option value="public">Public (All Staff)</option>
+                <option value="private">Private (Author &amp; Admins)</option>
+              </select>
+            </div>
+          `,
+          showCancelButton: true,
+          confirmButtonText: "Publish to Folder",
+          confirmButtonColor: "#158cba",
+          preConfirm: () => ({
+            name: document.getElementById("swal-pub-name").value.trim(),
+            folder: document.getElementById("swal-pub-folder").value.trim() || "/",
+            vis: document.getElementById("swal-pub-vis").value,
+          }),
+        });
+
+        if (!formValues || !formValues.name) return;
+        try {
+          const created = await this.api.createDiagram(
+            formValues.name,
+            meta.project_name || "",
+            meta.project_description || "",
+            xml,
+            formValues.vis,
+            formValues.folder
+          );
+          window.BPMN_APP.clearLocalDraft();
+          Swal.fire({ icon: "success", title: "Published!", text: `Saved to ${formValues.folder}`, timer: 1500, showConfirmButton: false })
+            .then(() => window.location.href = `view/?id=${encodeURIComponent(created.id)}`);
+        } catch (err) {
+          Swal.fire({ icon: "error", title: "Publish Failed", text: err.message });
+        }
+      }
+
+      async discardLocalDraft(event) {
+        if (event) event.stopPropagation();
+        const res = await Swal.fire({
+          title: "Discard Local Draft?",
+          text: "This will permanently remove your unsynced browser draft.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ff4136",
+          confirmButtonText: "Discard",
+        });
+        if (res.isConfirmed) {
+          window.BPMN_APP.clearLocalDraft();
+          this.render();
         }
       }
     }

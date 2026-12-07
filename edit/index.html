@@ -371,6 +371,22 @@
         `;
 
         try {
+          // Local browser draft mode (created offline without API)
+          if (this.diagramId === "local_draft") {
+            this.isOfflineMode = true;
+            const xml = await this.api.fetchDiagramXml("local_draft");
+            await this.editor.loadXml(xml);
+            this.metadata = await this.api.fetchDiagramMetadata("local_draft").catch(() => null);
+            if (this.metadata) {
+              this.populateMetadata(this.metadata);
+            }
+            overlay.classList.add("hidden");
+            document.getElementById("lock-badge").className = "lock-badge unlocked";
+            document.getElementById("lock-badge").innerHTML = `<i class="bi bi-laptop"></i> Local Draft`;
+            document.getElementById("yield-lock-btn")?.classList.add("d-none");
+            return;
+          }
+
           // Check Final governance before acquiring lock (protects direct /edit/?id=... URLs too)
           this.metadata = await this.api.fetchDiagramMetadata(this.diagramId).catch(() => null);
           if (this.metadata && this.metadata.is_final) {
@@ -614,9 +630,13 @@
           };
 
           if (this.isOfflineMode) {
-            // Save locally in offline mode
-            localStorage.setItem(`bpmn_draft_${this.diagramId}`, bpmnXml);
-            Swal.fire({ toast: true, position: "top-end", icon: "info", title: "Saved to local browser draft", timer: 2000, showConfirmButton: false });
+            if (this.diagramId === "local_draft" && window.BPMN_APP && window.BPMN_APP.saveLocalDraft) {
+              window.BPMN_APP.saveLocalDraft(metadataUpdates, bpmnXml);
+              Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Local browser draft saved", timer: 1800, showConfirmButton: false });
+            } else {
+              localStorage.setItem(`bpmn_draft_${this.diagramId}`, bpmnXml);
+              Swal.fire({ toast: true, position: "top-end", icon: "info", title: "Saved to local browser draft", timer: 2000, showConfirmButton: false });
+            }
           } else {
             await this.api.saveDiagram(this.diagramId, bpmnXml, svgContent, metadataUpdates);
             Swal.fire({ toast: true, position: "top-end", icon: "success", title: "Diagram & SVG saved successfully", timer: 2000, showConfirmButton: false });
