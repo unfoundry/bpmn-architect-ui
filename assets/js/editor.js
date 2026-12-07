@@ -35,11 +35,22 @@ class BPMNEditorWrapper {
       throw new Error("BPMN-JS modeler engine is not loaded on this page.");
     }
 
-    // Instantiate interactive BpmnModeler
+    // Instantiate interactive BpmnModeler with native palette & color extensions
+    const extraModules = (window.BPMNEnhancements && window.BPMNEnhancements.additionalModelerModules) || [];
     this.modeler = new window.BpmnJS({
       container: this.container,
       keyboard: { bindTo: window },
+      additionalModules: extraModules,
     });
+
+    if (window.BPMNEnhancements) {
+      const jumpCtrl = window.BPMNEnhancements.attachLineJumpRenderer(this.modeler);
+      if (this.container) {
+        this.container._lineJumpController = jumpCtrl;
+      }
+      window.BPMNEnhancements.attachHoverFlowAnimation(this.modeler);
+      window.BPMNEnhancements.attachCustomContextMenu(this.modeler);
+    }
 
     this._bindChangeEvents();
   }
@@ -238,6 +249,84 @@ class BPMNEditorWrapper {
     } catch (err) {
       console.error(`[Editor] Failed to create quick element '${type}':`, err);
     }
+  }
+
+  /**
+   * Drops a block from BLOCK_CATALOG onto the center of the current viewport.
+   */
+  createCatalogBlock(blockDef) {
+    if (!this.modeler || !blockDef) return;
+    try {
+      const elementFactory = this.modeler.get("elementFactory");
+      const modeling = this.modeler.get("modeling");
+      const canvas = this.modeler.get("canvas");
+      const selection = this.modeler.get("selection");
+      const parent = canvas.getRootElement();
+      const vb = canvas.viewbox();
+      const targetX = Math.round(vb.x + vb.width / 2);
+      const targetY = Math.round(vb.y + vb.height / 2);
+
+      const opts = { type: blockDef.type };
+      if (typeof blockDef.isExpanded === "boolean") {
+        opts.isExpanded = blockDef.isExpanded;
+      }
+      if (blockDef.defaultName) {
+        opts.businessObject = this.modeler.get("bpmnFactory").create(blockDef.type, { name: blockDef.defaultName });
+      }
+      const shape = elementFactory.createShape(opts);
+      const placed = modeling.createShape(shape, { x: targetX, y: targetY }, parent);
+      selection.select(placed);
+      this.setDirty(true);
+    } catch (err) {
+      console.error("[Editor] Failed to create catalog block:", err);
+    }
+  }
+
+  /**
+   * Inserts a template XML pattern to the right of existing elements.
+   */
+  async insertPatternXml(xmlString) {
+    if (!this.modeler || !window.BPMNEnhancements) return 0;
+    const count = await window.BPMNEnhancements.insertTemplatePattern(this.modeler, xmlString);
+    if (count > 0) this.setDirty(true);
+    return count;
+  }
+
+  /**
+   * Runs real-time BPMN validation rules and returns issue list.
+   */
+  validateModel() {
+    if (!this.modeler || !window.BPMNEnhancements) return [];
+    return window.BPMNEnhancements.validateBpmnModel(this.modeler);
+  }
+
+  /**
+   * Focuses and selects a specific element by ID (e.g. from validation list).
+   */
+  focusElement(elementId) {
+    if (!this.modeler || !elementId) return;
+    const elementRegistry = this.modeler.get("elementRegistry");
+    const selection = this.modeler.get("selection");
+    const canvas = this.modeler.get("canvas");
+    const el = elementRegistry.get(elementId);
+    if (!el) return;
+    selection.select(el);
+    if (typeof el.x === "number" && typeof el.y === "number") {
+      const vb = canvas.viewbox();
+      canvas.viewbox({
+        x: el.x - vb.width / 2 + (el.width || 0) / 2,
+        y: el.y - vb.height / 2 + (el.height || 0) / 2,
+        width: vb.width,
+        height: vb.height,
+      });
+    }
+  }
+
+  relayoutConnections() {
+    if (!this.modeler || !window.BPMNEnhancements) return 0;
+    const count = window.BPMNEnhancements.relayoutAllConnections(this.modeler);
+    if (count > 0) this.setDirty(true);
+    return count;
   }
 
   destroy() {

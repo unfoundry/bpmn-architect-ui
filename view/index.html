@@ -22,17 +22,22 @@
 
   <!-- Top Ribbon Header -->
   <header class="ribbon-header">
-    <div class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-2 gap-md-3 min-w-0">
+      <button id="toggle-sidebar-btn" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Toggle Process Info Sidebar" aria-expanded="true">
+        <i class="bi bi-layout-sidebar-inset"></i>
+      </button>
       <a href="../" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Return to Library">
-        <i class="bi bi-arrow-left me-1"></i> Library
+        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline ms-1">Library</span>
       </a>
-      <div class="vr opacity-25"></div>
-      <a href="../" class="ribbon-brand text-decoration-none d-none d-sm-flex">
+      <div class="vr opacity-25 d-none d-md-block"></div>
+      <a href="../" class="ribbon-brand text-decoration-none d-none d-lg-flex">
         <img src="../assets/img/bpmn-architect.svg" alt="BPMN Architect" height="30" class="d-inline-block">
       </a>
-      <div class="d-flex align-items-center gap-2 border-start ps-3">
-        <span id="header-diagram-name" class="fw-bold text-dark fs-6 text-truncate" style="max-width: 260px;" title="Loading Diagram...">Loading Diagram...</span>
-        <span class="badge bg-light text-secondary border"><i class="bi bi-eye me-1"></i>Viewer</span>
+      <div class="d-flex align-items-center gap-2 border-start ps-2 ps-md-3 min-w-0">
+        <span id="header-diagram-name" class="fw-bold text-dark fs-6 text-truncate" style="max-width: 220px;" title="Loading Diagram...">Loading Diagram...</span>
+        <span class="badge bg-light text-secondary border d-none d-md-inline-flex"><i class="bi bi-eye me-1"></i>Viewer</span>
+        <span id="header-final-badge" class="badge bg-info text-white d-none"><i class="bi bi-patch-check-fill me-1"></i>Final</span>
+        <span id="header-private-badge" class="badge bg-secondary text-white d-none"><i class="bi bi-eye-slash me-1"></i>Private</span>
         <span id="header-offline-badge" class="badge bg-light text-muted border d-none" title="Connected via static storage. Microservice is offline.">
           <i class="bi bi-cloud-slash text-secondary me-1"></i>API service offline
         </span>
@@ -40,25 +45,28 @@
     </div>
 
     <!-- Viewer Actions -->
-    <div class="d-flex align-items-center gap-2">
-      <button class="tool-btn" onclick="viewApp.viewer.fitViewport()" title="Auto-Fit">
-        <i class="bi bi-arrows-fullscreen"></i> Auto-Fit
+    <div class="d-flex align-items-center gap-1 gap-md-2 flex-shrink-0">
+      <button class="tool-btn d-none d-md-inline-flex" onclick="viewApp.viewer.fitViewport()" title="Auto-Fit">
+        <i class="bi bi-arrows-fullscreen"></i><span class="d-none d-xl-inline"> Auto-Fit</span>
       </button>
-      <button class="tool-btn" onclick="viewApp.viewer.zoomIn()" title="Zoom In">
+      <button class="tool-btn d-none d-lg-inline-flex" onclick="viewApp.viewer.zoomIn()" title="Zoom In">
         <i class="bi bi-zoom-in"></i>
       </button>
-      <button class="tool-btn" onclick="viewApp.viewer.zoomOut()" title="Zoom Out">
+      <button class="tool-btn d-none d-lg-inline-flex" onclick="viewApp.viewer.zoomOut()" title="Zoom Out">
         <i class="bi bi-zoom-out"></i>
       </button>
-      <button class="tool-btn" onclick="viewApp.toggleGrid()" title="Toggle Grid">
+      <button class="tool-btn d-none d-lg-inline-flex" onclick="viewApp.toggleGrid()" title="Toggle Grid">
         <i class="bi bi-grid-3x3"></i>
       </button>
 
       <div class="dropdown">
-        <button class="tool-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
-          <i class="bi bi-download"></i> Export
+        <button class="tool-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" title="Export & View Options">
+          <i class="bi bi-download"></i><span class="d-none d-sm-inline"> Export</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li class="d-md-none"><a class="dropdown-item small" href="#" onclick="viewApp.viewer.fitViewport(); return false;"><i class="bi bi-arrows-fullscreen me-2"></i> Auto-Fit</a></li>
+          <li class="d-lg-none"><a class="dropdown-item small" href="#" onclick="viewApp.toggleGrid(); return false;"><i class="bi bi-grid-3x3 me-2"></i> Toggle Grid</a></li>
+          <li class="d-md-none"><hr class="dropdown-divider"></li>
           <li><a class="dropdown-item small" href="#" onclick="viewApp.downloadBpmn(); return false;"><i class="bi bi-file-earmark-code me-2 text-primary"></i> Download .bpmn</a></li>
           <li><a class="dropdown-item small" href="#" onclick="viewApp.downloadSvg(); return false;"><i class="bi bi-image me-2 text-primary"></i> Export as SVG</a></li>
           <li><hr class="dropdown-divider"></li>
@@ -66,11 +74,14 @@
         </ul>
       </div>
 
-      <div class="vr opacity-25 mx-1"></div>
+      <div class="vr opacity-25 mx-1 d-none d-sm-block"></div>
 
       <!-- Prominent Edit Process Button -->
-      <a id="btn-edit-process" href="#" class="btn btn-primary btn-sm px-3 fw-bold">
-        <i class="bi bi-pencil-square me-1"></i> Edit Process
+      <a id="btn-present-mode" href="#" target="_blank" class="tool-btn d-none d-md-inline-flex" title="Open Presentation Mode (/embed/?annotate=true)">
+        <i class="bi bi-easel"></i><span class="d-none d-xl-inline"> Present</span>
+      </a>
+      <a id="btn-edit-process" href="#" class="btn btn-primary btn-sm px-2 px-md-3 fw-bold">
+        <i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline ms-1">Edit Process</span>
       </a>
 
       <div id="navbar-user-display" class="ms-2 d-none d-lg-block"></div>
@@ -89,6 +100,9 @@
         <label class="sidebar-section-title">Process Category</label>
         <div id="view-meta-project" class="fw-semibold text-secondary small mb-3 text-truncate" title="">-</div>
 
+        <label class="sidebar-section-title">Folder Path</label>
+        <div id="view-meta-folder" class="small text-primary mb-3 text-truncate" title="/"><i class="bi bi-folder2 me-1"></i>/</div>
+
         <label class="sidebar-section-title">Flow Name</label>
         <div id="view-meta-friendly" class="fw-bold text-dark fs-6 mb-3 text-break-wrap" style="max-height: 120px; overflow-y: auto;" title="">-</div>
 
@@ -103,12 +117,20 @@
         </div>
       </div>
 
+      <div class="sidebar-section" id="view-selected-block-section">
+        <label class="sidebar-section-title">Selected Block Details</label>
+        <div id="view-block-info" class="small text-muted">Click any block on the canvas to inspect its name &amp; description.</div>
+      </div>
+
       <div class="sidebar-section mt-auto">
         <div class="small text-muted mb-1 text-truncate">Author: <strong id="view-meta-author" class="text-dark">-</strong></div>
         <div class="small text-muted mb-3 text-truncate">Last Edited: <strong id="view-meta-updated" class="text-dark">-</strong></div>
-        <a id="sidebar-edit-btn" href="#" class="btn btn-outline-primary btn-sm w-100 fw-bold">
+        <a id="sidebar-edit-btn" href="#" class="btn btn-outline-primary btn-sm w-100 fw-bold mb-2">
           <i class="bi bi-pencil-square me-1"></i> Open in Editor
         </a>
+        <button id="btn-toggle-final" type="button" class="btn btn-outline-info btn-sm w-100 fw-semibold d-none" onclick="viewApp.toggleFinalStatus()">
+          <i class="bi bi-patch-check me-1"></i> Mark as Final
+        </button>
       </div>
     </aside>
 
@@ -117,6 +139,10 @@
       <div id="bpmn-canvas"></div>
     </section>
   </div>
+
+  <button id="exit-presentation-btn" class="btn btn-dark btn-sm shadow exit-presentation-btn" onclick="viewApp.togglePresentationMode(false)">
+    <i class="bi bi-fullscreen-exit"></i> Exit Presentation (Esc)
+  </button>
 
   <!-- Static Status Footer -->
   <footer class="excel-statusbar mt-auto d-flex align-items-center justify-content-between px-3">
@@ -137,6 +163,7 @@
   <!-- Application Modules -->
   <script src="../assets/js/common.js"></script>
   <script src="../assets/js/api-client.js"></script>
+  <script src="../assets/js/bpmn-enhancements.js"></script>
   <script src="../assets/js/viewer.js"></script>
 
   <script>
@@ -162,16 +189,40 @@
           return;
         }
 
-        // Set edit & embed links
+        // Set edit & embed links with governance confirmation
         const editUrl = `../edit/?id=${encodeURIComponent(this.diagramId)}`;
         const embedUrl = `../embed/?id=${encodeURIComponent(this.diagramId)}`;
-        document.getElementById("btn-edit-process").href = editUrl;
-        document.getElementById("sidebar-edit-btn").href = editUrl;
+        const btnEdit = document.getElementById("btn-edit-process");
+        const sideEdit = document.getElementById("sidebar-edit-btn");
+        btnEdit.href = editUrl;
+        sideEdit.href = editUrl;
+        const onEditClick = (ev) => {
+          ev.preventDefault();
+          window.BPMN_APP.confirmAndOpenEditor(this.metadata || { id: this.diagramId }, editUrl);
+        };
+        btnEdit.addEventListener("click", onEditClick);
+        sideEdit.addEventListener("click", onEditClick);
         document.getElementById("embed-view-link").href = embedUrl;
+        const presentBtn = document.getElementById("btn-present-mode");
+        if (presentBtn) presentBtn.href = `${embedUrl}&annotate=true`;
+
+        // Wire collapsible sidebar (auto-collapsed on smaller screens)
+        window.BPMN_APP.initCollapsibleSidebar("view-sidebar", "toggle-sidebar-btn", "bpmn_view_sidebar_collapsed");
 
         // Init viewer
         const canvasContainer = document.getElementById("bpmn-canvas");
         this.viewer = new BPMNViewerWrapper(canvasContainer);
+
+        try {
+          const eventBus = this.viewer.viewer.get("eventBus");
+          eventBus.on("element.click", (e) => this.renderSelectedBlock(e.element));
+        } catch (_) {}
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && document.body.classList.contains("presentation-mode")) {
+            this.togglePresentationMode(false);
+          }
+        });
 
         await this.loadDiagram();
       }
@@ -221,9 +272,19 @@
         headerNameEl.title = displayName;
         document.title = `${displayName} - BPMN Architect`;
 
+        document.getElementById("header-final-badge")?.classList.toggle("d-none", !meta.is_final);
+        document.getElementById("header-private-badge")?.classList.toggle("d-none", meta.visibility !== "private");
+
         const projectEl = document.getElementById("view-meta-project");
         projectEl.innerText = meta.project_name || "Uncategorized";
         projectEl.title = meta.project_name || "Uncategorized";
+
+        const folderEl = document.getElementById("view-meta-folder");
+        if (folderEl) {
+          const fp = meta.folder_path || "/";
+          folderEl.innerHTML = `<i class="bi bi-folder2 me-1"></i>${fp}`;
+          folderEl.title = fp;
+        }
 
         const friendlyEl = document.getElementById("view-meta-friendly");
         friendlyEl.innerText = displayName;
@@ -294,10 +355,85 @@
             }
           }
         }
+
+        // Author / Admin: show "Mark as Final" / "Re-open" governance toggle when online
+        const toggleFinalBtn = document.getElementById("btn-toggle-final");
+        if (toggleFinalBtn) {
+          const user = window.BPMN_APP && window.BPMN_APP.user;
+          const caps = (window.BPMN_APP && window.BPMN_APP.capabilities) || {};
+          const canToggle = !isOffline && caps.allow_final_locking !== false && user &&
+            (user.is_admin || user.role === "admin" || (meta.author && user.username === meta.author));
+          toggleFinalBtn.classList.toggle("d-none", !canToggle);
+          if (canToggle) {
+            if (meta.is_final) {
+              toggleFinalBtn.className = "btn btn-outline-warning btn-sm w-100 fw-semibold";
+              toggleFinalBtn.innerHTML = `<i class="bi bi-unlock me-1"></i> Re-open (Unmark Final)`;
+            } else {
+              toggleFinalBtn.className = "btn btn-outline-info btn-sm w-100 fw-semibold";
+              toggleFinalBtn.innerHTML = `<i class="bi bi-patch-check me-1"></i> Mark as Final`;
+            }
+          }
+        }
+      }
+
+      async toggleFinalStatus() {
+        if (!this.metadata) return;
+        const nextFinal = !this.metadata.is_final;
+        const confirm = await Swal.fire({
+          title: nextFinal ? "Mark diagram as Final?" : "Re-open Final diagram?",
+          text: nextFinal
+            ? "Users will see an extra warning before editing, and only you or an admin can edit or re-open it."
+            : "This will remove the Final lock status from the diagram.",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonText: nextFinal ? "Mark as Final" : "Re-open",
+          confirmButtonColor: nextFinal ? "#158cba" : "#ff851b",
+        });
+        if (!confirm.isConfirmed) return;
+
+        try {
+          const res = await this.api.updateMetadata(this.diagramId, { is_final: nextFinal });
+          if (res && res.metadata) {
+            this.metadata = { ...this.metadata, ...res.metadata };
+            this.renderMetadata(this.metadata);
+          }
+          Swal.fire({
+            toast: true,
+            position: "top-end",
+            icon: "success",
+            title: nextFinal ? "Marked as Final" : "Diagram re-opened",
+            timer: 1800,
+            showConfirmButton: false,
+          });
+        } catch (err) {
+          Swal.fire({ icon: "error", title: "Update Failed", text: err.message });
+        }
       }
 
       toggleGrid() {
         document.querySelector(".canvas-area")?.classList.toggle("with-grid");
+      }
+
+      togglePresentationMode(force) {
+        const active = typeof force === "boolean" ? force : !document.body.classList.contains("presentation-mode");
+        document.body.classList.toggle("presentation-mode", active);
+        setTimeout(() => this.viewer && this.viewer.fitViewport(), 120);
+      }
+
+      renderSelectedBlock(el) {
+        const box = document.getElementById("view-block-info");
+        if (!box) return;
+        if (!el || el.type === "bpmn:Process" || el.type === "bpmn:Collaboration") {
+          box.innerHTML = `<span class="text-muted">Click any block on the canvas to inspect its name &amp; description.</span>`;
+          return;
+        }
+        const bo = el.businessObject || {};
+        const docs = (bo.documentation || []).map(d => d.text).filter(Boolean).join("\n");
+        box.innerHTML = `
+          <div class="fw-bold text-dark mb-1">${bo.name || el.id}</div>
+          <div class="badge bg-light text-secondary border mb-2">${el.type.replace("bpmn:", "")}</div>
+          <div class="description-box small">${docs || "No block description."}</div>
+        `;
       }
 
       async downloadBpmn() {

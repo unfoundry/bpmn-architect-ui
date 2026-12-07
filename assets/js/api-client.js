@@ -57,12 +57,61 @@ class BPMNApiClient {
   }
 
   /**
-   * Fetches the listing of diagrams from the service.
+   * Resolves the active user's identity, role, and server governance capabilities.
+   * Returns null if service is unreachable.
+   */
+  async fetchIdentity() {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/identity`, {
+        headers: this._getHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      this.isOffline = false;
+      return await response.json();
+    } catch (err) {
+      console.warn("[ApiClient] /api/identity unreachable:", err);
+      return null;
+    }
+  }
+
+  /**
+   * Fetches the distinct virtual folder paths visible to the user.
+   */
+  async fetchFolders() {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/folders`, {
+        headers: this._getHeaders(),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return await response.json();
+    } catch (err) {
+      console.warn("[ApiClient] /api/folders unreachable:", err);
+      return null;
+    }
+  }
+
+  /**
+   * Fetches the listing of diagrams from the service (supports server-side SQL search & folder filtering).
    * Returns null if service is unreachable (allowing library to switch to static recents).
    */
-  async fetchDiagrams(includeDeleted = false) {
+  async fetchDiagrams(includeDeleted = false, searchQuery = "", visibility = "", folder = "", recursive = true) {
     try {
-      const url = `${this.baseUrl}/api/diagrams?include_deleted=${includeDeleted}`;
+      const params = new URLSearchParams({ include_deleted: String(Boolean(includeDeleted)) });
+      if (searchQuery && searchQuery.trim()) {
+        params.set("q", searchQuery.trim());
+      }
+      if (visibility && visibility.trim()) {
+        params.set("visibility", visibility.trim());
+      }
+      if (folder && folder.trim()) {
+        params.set("folder", folder.trim());
+        params.set("recursive", String(Boolean(recursive)));
+      }
+      const url = `${this.baseUrl}/api/diagrams?${params.toString()}`;
       const response = await fetch(url, { headers: this._getHeaders() });
       if (!response.ok) {
         throw new Error(`Server returned HTTP ${response.status}`);
@@ -213,14 +262,18 @@ class BPMNApiClient {
   /**
    * Creates a new diagram.
    */
-  async createDiagram(friendlyName, projectName = "", projectDescription = "", initialXml = null) {
+  async createDiagram(friendlyName, projectName = "", projectDescription = "", initialXml = null, visibility = null, folderPath = "/") {
     const url = `${this.baseUrl}/api/diagram/new`;
     const payload = {
       friendly_name: friendlyName,
       project_name: projectName,
       project_description: projectDescription,
       initial_xml: initialXml,
+      folder_path: folderPath || "/",
     };
+    if (visibility) {
+      payload.visibility = visibility;
+    }
 
     const response = await fetch(url, {
       method: "POST",

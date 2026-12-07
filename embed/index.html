@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BPMN Architect - Embed Viewer</title>
+  <title>BPMN Architect - Presentation & Embed View</title>
   <link rel="icon" href="../assets/img/bpmn-architect-logo.svg" type="image/svg+xml">
 
   <!-- Local Vendor CSS -->
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="../assets/vendor/bpmn-js/assets/diagram-js.css">
   <link rel="stylesheet" href="../assets/vendor/bpmn-js/assets/bpmn-js.css">
   <link rel="stylesheet" href="../assets/vendor/bpmn-js/assets/bpmn-font/css/bpmn.css">
+  <link rel="stylesheet" href="../assets/css/app.css">
 
   <style>
     body, html {
@@ -25,30 +26,57 @@
       background: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
+    .embed-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background-color: #fdfdfd;
+    }
+    .embed-stage.with-grid {
+      background-image: radial-gradient(#d1d5db 1px, transparent 1px) !important;
+      background-size: 20px 20px !important;
+    }
     #bpmn-canvas {
       width: 100%;
       height: 100%;
       outline: none;
     }
+    .embed-stage.draw-mode #bpmn-canvas {
+      cursor: crosshair;
+    }
+    .laser-pointer-dot {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 65, 54, 0.9);
+      box-shadow: 0 0 12px 4px rgba(255, 65, 54, 0.55);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 200;
+      display: none;
+    }
+    /* Top-right floating toolbar (keeps bottom-right bpmn.io logo clear) */
     .floating-embed-bar {
       position: absolute;
-      bottom: 16px;
-      right: 16px;
-      background: rgba(255, 255, 255, 0.95);
+      top: 14px;
+      right: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
       border: 1px solid #dee2e6;
       border-radius: 8px;
       padding: 4px 8px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       z-index: 100;
     }
     .embed-btn {
       background: transparent;
       border: none;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: 5px;
       color: #495057;
       font-size: 0.82rem;
       cursor: pointer;
@@ -61,14 +89,60 @@
       background: #e9ecef;
       color: #212529;
     }
+    .embed-btn.active {
+      background: #e8f4fc;
+      color: #158cba;
+      font-weight: 600;
+    }
+    .pen-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #adb5bd;
+      cursor: pointer;
+    }
+    .pen-swatch.active {
+      box-shadow: 0 0 0 2px #158cba;
+    }
+    /* Bottom-left BPMN Architect watermark */
+    .embed-watermark {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      z-index: 90;
+      opacity: 0.55;
+      transition: opacity 0.2s ease;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+    .embed-watermark:hover {
+      opacity: 0.92;
+    }
+    .embed-watermark img {
+      height: 22px;
+      width: auto;
+      display: block;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Fullscreen Interactive Canvas -->
-  <div id="bpmn-canvas"></div>
+  <div class="embed-stage with-grid" id="embed-stage">
+    <!-- Fullscreen Interactive Canvas (Annotations live inside its SVG viewport layer) -->
+    <div id="bpmn-canvas"></div>
+  </div>
 
-  <!-- Floating Embed Navigation Bar -->
+  <div id="laser-pointer" class="laser-pointer-dot"></div>
+
+  <!-- Bottom-Left BPMN Architect Watermark -->
+  <a id="watermark-link" href="https://unfoundry.github.io/bpmn-architect-docs/" target="_blank" rel="noopener noreferrer" class="embed-watermark" title="BPMN Architect Documentation">
+    <img src="../assets/img/bpmn-architect.svg" alt="BPMN Architect">
+  </a>
+
+  <!-- Top-Right Floating Controls -->
   <div class="floating-embed-bar">
     <button class="embed-btn" onclick="embedApp.viewer.fitViewport()" title="Auto-Fit">
       <i class="bi bi-arrows-fullscreen"></i>
@@ -79,12 +153,41 @@
     <button class="embed-btn" onclick="embedApp.viewer.zoomOut()" title="Zoom Out">
       <i class="bi bi-zoom-out"></i>
     </button>
-    <div class="vr mx-1 opacity-25"></div>
+    <button id="btn-toggle-grid" class="embed-btn active" onclick="embedApp.toggleGrid()" title="Toggle Gridlines">
+      <i class="bi bi-grid-3x3"></i>
+    </button>
+
+    <div class="vr mx-1 opacity-25" style="height: 18px;"></div>
+
+    <!-- Annotation Options Toggle -->
+    <button id="btn-toggle-annotate-bar" class="embed-btn" onclick="embedApp.toggleAnnotateBar()" title="Toggle Annotation & Pointer Tools">
+      <i class="bi bi-highlighter"></i><span class="d-none d-md-inline"> Annotate</span>
+    </button>
+
+    <div id="annotate-controls" class="d-none align-items-center gap-1">
+      <button id="btn-laser-pointer" class="embed-btn" onclick="embedApp.togglePointer()" title="Laser Pointer">
+        <i class="bi bi-cursor-fill"></i> Pointer
+      </button>
+      <button id="btn-draw-pen" class="embed-btn" onclick="embedApp.toggleDraw()" title="Draw on Diagram (Pan/Scroll still works)">
+        <i class="bi bi-pen"></i> Draw
+      </button>
+      <span class="pen-swatch active" style="background:#da291c;" data-color="#da291c" onclick="embedApp.setPenColor('#da291c', this)" title="Red"></span>
+      <span class="pen-swatch" style="background:#005eb8;" data-color="#005eb8" onclick="embedApp.setPenColor('#005eb8', this)" title="NHS Blue"></span>
+      <span class="pen-swatch" style="background:#d97706;" data-color="#d97706" onclick="embedApp.setPenColor('#d97706', this)" title="Amber"></span>
+      <button class="embed-btn" onclick="embedApp.undoStroke()" title="Undo Stroke">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+      <button class="embed-btn" onclick="embedApp.clearDrawing()" title="Clear Drawings">
+        <i class="bi bi-eraser"></i>
+      </button>
+    </div>
+
+    <div class="vr mx-1 opacity-25" style="height: 18px;"></div>
     <a id="btn-direct-svg" href="#" target="_blank" class="embed-btn" title="View Direct SVG Image">
-      <i class="bi bi-image text-primary"></i> Direct SVG
+      <i class="bi bi-image text-primary"></i><span class="d-none d-sm-inline">SVG</span>
     </a>
-    <a id="btn-open-app" href="#" target="_blank" class="embed-btn fw-bold text-primary" title="Open in BPMN Architect">
-      <i class="bi bi-box-arrow-up-right"></i> Open
+    <a id="btn-open-app" href="#" target="_blank" class="embed-btn fw-bold text-primary" title="Open in Viewer">
+      <i class="bi bi-box-arrow-up-right"></i><span class="d-none d-sm-inline">Open</span>
     </a>
   </div>
 
@@ -92,6 +195,7 @@
   <script src="../assets/vendor/bpmn-js/bpmn-navigated-viewer.production.min.js"></script>
   <script src="../assets/js/common.js"></script>
   <script src="../assets/js/api-client.js"></script>
+  <script src="../assets/js/bpmn-enhancements.js"></script>
   <script src="../assets/js/viewer.js"></script>
 
   <script>
@@ -100,6 +204,13 @@
         this.api = null;
         this.viewer = null;
         this.diagramId = null;
+        this.annotateBarOpen = false;
+        this.pointerActive = false;
+        this.drawActive = false;
+        this.penColor = "#da291c";
+        this.strokes = [];
+        this.currentPathEl = null;
+        this.annotationLayer = null;
       }
 
       async init() {
@@ -107,6 +218,7 @@
         this.api = new BPMNApiClient(config);
 
         this.diagramId = window.BPMN_APP.getQueryParam("id");
+
         if (!this.diagramId) {
           document.getElementById("bpmn-canvas").innerHTML = `
             <div class="d-flex align-items-center justify-content-center h-100 text-muted">
@@ -116,9 +228,15 @@
           return;
         }
 
+        // Grid query param support (defaults to on)
+        if (window.BPMN_APP.getQueryParam("grid") === "false") {
+          this.toggleGrid(false);
+        }
+
         // Setup links
+        const viewUrl = `../view/?id=${encodeURIComponent(this.diagramId)}`;
         document.getElementById("btn-direct-svg").href = `${this.api.baseUrl}/api/diagram/${encodeURIComponent(this.diagramId)}/svg`;
-        document.getElementById("btn-open-app").href = `../view/?id=${encodeURIComponent(this.diagramId)}`;
+        document.getElementById("btn-open-app").href = viewUrl;
 
         const container = document.getElementById("bpmn-canvas");
         this.viewer = new BPMNViewerWrapper(container);
@@ -126,12 +244,174 @@
         try {
           const xml = await this.api.fetchDiagramXml(this.diagramId);
           await this.viewer.loadXml(xml);
+          this._initSvgAnnotationLayer();
+          if (window.BPMN_APP.getQueryParam("annotate") === "true") {
+            this.toggleAnnotateBar(true);
+          }
         } catch (err) {
           container.innerHTML = `
             <div class="d-flex align-items-center justify-content-center h-100 text-danger small">
               Failed to load diagram: ${err.message}
             </div>
           `;
+        }
+      }
+
+      toggleGrid(force) {
+        const stage = document.getElementById("embed-stage");
+        const btn = document.getElementById("btn-toggle-grid");
+        if (!stage) return;
+        const next = typeof force === "boolean" ? force : !stage.classList.contains("with-grid");
+        stage.classList.toggle("with-grid", next);
+        btn?.classList.toggle("active", next);
+      }
+
+      toggleAnnotateBar(force) {
+        const ctrl = document.getElementById("annotate-controls");
+        const btn = document.getElementById("btn-toggle-annotate-bar");
+        this.annotateBarOpen = typeof force === "boolean" ? force : !this.annotateBarOpen;
+        ctrl?.classList.toggle("d-none", !this.annotateBarOpen);
+        ctrl?.classList.toggle("d-flex", this.annotateBarOpen);
+        btn?.classList.toggle("active", this.annotateBarOpen);
+        if (!this.annotateBarOpen) {
+          this.toggleDraw(false);
+          if (this.pointerActive) this.togglePointer();
+        }
+      }
+
+      togglePointer() {
+        this.pointerActive = !this.pointerActive;
+        if (this.pointerActive && this.drawActive) {
+          this.toggleDraw(false);
+        }
+        document.getElementById("btn-laser-pointer")?.classList.toggle("active", this.pointerActive);
+        const dot = document.getElementById("laser-pointer");
+        if (dot && !this.pointerActive) dot.style.display = "none";
+      }
+
+      toggleDraw(force) {
+        this.drawActive = typeof force === "boolean" ? force : !this.drawActive;
+        if (this.drawActive && this.pointerActive) {
+          this.pointerActive = false;
+          document.getElementById("btn-laser-pointer")?.classList.remove("active");
+          const dot = document.getElementById("laser-pointer");
+          if (dot) dot.style.display = "none";
+        }
+        document.getElementById("btn-draw-pen")?.classList.toggle("active", this.drawActive);
+        document.getElementById("embed-stage")?.classList.toggle("draw-mode", this.drawActive);
+      }
+
+      setPenColor(color, el) {
+        this.penColor = color;
+        document.querySelectorAll(".pen-swatch").forEach(s => s.classList.remove("active"));
+        if (el) el.classList.add("active");
+        if (!this.drawActive) this.toggleDraw(true);
+      }
+
+      _initSvgAnnotationLayer() {
+        if (!this.viewer || !this.viewer.viewer) return;
+        const canvas = this.viewer.viewer.get("canvas");
+        const container = document.getElementById("bpmn-canvas");
+        const dot = document.getElementById("laser-pointer");
+        if (!canvas || !container) return;
+
+        // Create an SVG layer inside bpmn-js's viewport so strokes pan & zoom with the diagram!
+        this.annotationLayer = canvas.getLayer("annotations", 10);
+
+        document.addEventListener("mousemove", (e) => {
+          if (this.pointerActive && dot) {
+            dot.style.display = "block";
+            dot.style.left = `${e.clientX}px`;
+            dot.style.top = `${e.clientY}px`;
+          }
+        });
+
+        const toDiagramPoint = (e) => {
+          const rect = container.getBoundingClientRect();
+          const vb = canvas.viewbox();
+          return {
+            x: vb.x + (e.clientX - rect.left) / vb.scale,
+            y: vb.y + (e.clientY - rect.top) / vb.scale,
+          };
+        };
+
+        let isDrawing = false;
+        let currentPoints = [];
+
+        // Block left-click mousedown/mousemove from triggering bpmn-js click-drag pan while Draw mode is active
+        // (Wheel scroll/zoom and middle-click or modifier-click pan continue to work normally)
+        const blockPanOnDraw = (e) => {
+          if (this.drawActive && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        };
+        container.addEventListener("mousedown", blockPanOnDraw, true);
+        container.addEventListener("mousemove", (e) => {
+          if (isDrawing) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }, true);
+        container.addEventListener("mouseup", (e) => {
+          if (isDrawing) {
+            e.stopPropagation();
+          }
+        }, true);
+
+        // Use capture phase ONLY for left-click draw so wheel scroll & middle/right-click pan still work!
+        container.addEventListener("pointerdown", (e) => {
+          if (!this.drawActive || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.stopPropagation();
+          e.preventDefault();
+          isDrawing = true;
+          const pt = toDiagramPoint(e);
+          currentPoints = [pt];
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", this.penColor);
+          path.setAttribute("stroke-width", "3.5");
+          path.setAttribute("stroke-linecap", "round");
+          path.setAttribute("stroke-linejoin", "round");
+          path.setAttribute("d", `M ${pt.x.toFixed(1)},${pt.y.toFixed(1)}`);
+          path.style.pointerEvents = "none";
+          this.annotationLayer.appendChild(path);
+          this.currentPathEl = path;
+          this.strokes.push(path);
+        }, true);
+
+        container.addEventListener("pointermove", (e) => {
+          if (!isDrawing || !this.currentPathEl) return;
+          e.stopPropagation();
+          const pt = toDiagramPoint(e);
+          currentPoints.push(pt);
+          const d = currentPoints
+            .map((p, idx) => `${idx === 0 ? "M" : "L"} ${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+            .join(" ");
+          this.currentPathEl.setAttribute("d", d);
+        }, true);
+
+        const endStroke = () => {
+          isDrawing = false;
+          this.currentPathEl = null;
+          currentPoints = [];
+        };
+        container.addEventListener("pointerup", endStroke, true);
+        container.addEventListener("pointerleave", endStroke);
+      }
+
+      undoStroke() {
+        const last = this.strokes.pop();
+        if (last && last.parentNode) {
+          last.parentNode.removeChild(last);
+        }
+      }
+
+      clearDrawing() {
+        while (this.strokes.length) {
+          const el = this.strokes.pop();
+          if (el && el.parentNode) el.parentNode.removeChild(el);
         }
       }
     }
@@ -141,4 +421,3 @@
   </script>
 </body>
 </html>
-

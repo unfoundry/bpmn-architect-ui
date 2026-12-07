@@ -68,6 +68,17 @@
         </div>
       </div>
 
+      <!-- Virtual Folder Breadcrumb & Responsive Subfolder Grid -->
+      <div id="folder-nav-bar" class="card bg-white border-0 shadow-sm mb-3 d-none">
+        <div class="card-body py-2 px-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2" id="folder-breadcrumbs"></div>
+            <span id="folder-mode-badge" class="badge bg-light text-muted border small"></span>
+          </div>
+          <div id="folder-subfolders" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-2 mt-2 d-none"></div>
+        </div>
+      </div>
+
       <!-- Diagram Cards Grid -->
       <div class="row" id="diagrams-list-container">
         <div class="text-center py-5 text-muted">
@@ -106,14 +117,37 @@
               <label class="form-label fw-bold small">Process / Department</label>
               <input type="text" id="new-project-name" class="form-control" placeholder="e.g. Human Resources">
             </div>
-            <div class="col-12">
+            <div class="col-md-8">
               <label class="form-label fw-bold small">Brief Description</label>
               <input type="text" id="new-project-desc" class="form-control" placeholder="High-level summary of process goals...">
             </div>
+            <div class="col-md-4" id="new-visibility-group">
+              <label class="form-label fw-bold small">Visibility</label>
+              <select id="new-diagram-visibility" class="form-select">
+                <option value="public" selected>Public (All Staff)</option>
+                <option value="private">Private (Author &amp; Admins)</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-bold small">Folder Path</label>
+              <input type="text" id="new-diagram-folder" list="existing-folders-datalist" class="form-control form-control-sm" placeholder="/ (Root) or e.g. /Clinical/Emergency" value="/">
+              <datalist id="existing-folders-datalist"></datalist>
+            </div>
           </div>
 
-          <h6 class="fw-bold small text-uppercase text-muted mb-3">Choose Starting Template</h6>
-          <div class="row" id="modal-templates-container">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h6 class="fw-bold small text-uppercase text-muted mb-0">Choose Starting Template</h6>
+            <div class="d-flex align-items-center gap-2">
+              <div class="input-group input-group-sm" style="width: 210px;">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="template-search-input" class="form-control border-start-0" placeholder="Search templates...">
+              </div>
+              <select id="template-category-filter" class="form-select form-select-sm" style="width: 130px;">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" id="modal-templates-container" style="max-height: 290px; overflow-y: auto;">
             <!-- Rendered dynamically from templates/templates.json -->
           </div>
 
@@ -144,39 +178,118 @@
     class LibraryApp {
       constructor() {
         this.api = null;
+        this.templates = [];
         this.selectedTemplateFile = null;
         this.diagrams = [];
+        this.folders = [];
+        this.currentFolder = "";
         this.isOffline = false;
       }
 
       async init() {
         const config = await window.BPMN_APP.loadConfig();
+        await window.BPMN_APP.loadUser();
         this.api = new BPMNApiClient(config);
+
+        if (window.BPMN_APP.capabilities && window.BPMN_APP.capabilities.allow_private_diagrams === false) {
+          document.getElementById("new-visibility-group")?.classList.add("d-none");
+        }
+
         this.loadTemplates();
+        this.currentFolder = this._readFolderFromHash();
+        const modalFolderInput = document.getElementById("new-diagram-folder");
+        if (modalFolderInput && this.currentFolder) {
+          modalFolderInput.value = this.currentFolder;
+        }
         await this.refresh();
 
-        document.getElementById("search-diagrams-input")?.addEventListener("input", () => this.render());
+        document.getElementById("template-search-input")?.addEventListener("input", () => this.renderTemplates());
+        document.getElementById("template-category-filter")?.addEventListener("change", () => this.renderTemplates());
+
+        document.getElementById("template-search-input")?.addEventListener("input", () => this.renderTemplates());
+        document.getElementById("template-category-filter")?.addEventListener("change", () => this.renderTemplates());
+
+        window.addEventListener("hashchange", () => {
+          const nextFolder = this._readFolderFromHash();
+          if (nextFolder !== this.currentFolder) {
+            this.currentFolder = nextFolder;
+            const input = document.getElementById("new-diagram-folder");
+            if (input) input.value = this.currentFolder || "/";
+            this.refresh();
+          }
+        });
+
+        let searchTimer = null;
+        document.getElementById("search-diagrams-input")?.addEventListener("input", () => {
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(async () => {
+            const term = (document.getElementById("search-diagrams-input")?.value || "").trim();
+            if (!this.isOffline) {
+              const mode = (window.BPMN_APP.capabilities && window.BPMN_APP.capabilities.virtual_folders_mode) || "filter";
+              const isScope = mode === "scope";
+              const targetFolder = isScope ? (this.currentFolder || "/") : this.currentFolder;
+              const res = await this.api.fetchDiagrams(false, term, "", targetFolder, !isScope);
+              if (res !== null) {
+                this.diagrams = res;
+              }
+            }
+            this.render();
+          }, 220);
+        });
       }
 
       async loadTemplates() {
-        const templates = await this.api.fetchTemplatesRegistry();
+        this.templates = (await this.api.fetchTemplatesRegistry()) || [];
+        const catSelect = document.getElementById("template-category-filter");
+        if (catSelect) {
+          const cats = [...new Set(this.templates.map(t => t.category).filter(Boolean))].sort();
+          catSelect.innerHTML = `<option value="">All Categories</option>` +
+            cats.map(c => `<option value="${c}">${c}</option>`).join("");
+        }
+        if (this.templates.length > 0 && !this.selectedTemplateFile) {
+          this.selectedTemplateFile = this.templates[0].file;
+        }
+        this.renderTemplates();
+      }
+
+      renderTemplates() {
         const container = document.getElementById("modal-templates-container");
         if (!container) return;
-        container.innerHTML = templates.map((t, idx) => `
-          <div class="col-md-6 mb-3">
-            <div class="card h-100 template-card p-3 cursor-pointer ${idx === 0 ? 'border-primary bg-light' : ''}" 
-                 data-file="${t.file}" onclick="libraryApp.selectTemplate(this, '${t.file}')">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi ${t.icon || 'bi-diagram-2'} text-primary fs-4"></i>
-                <h6 class="mb-0 fw-bold">${t.name}</h6>
-              </div>
-              <p class="small text-muted mb-0">${t.description}</p>
-            </div>
-          </div>
-        `).join("");
-        if (templates.length > 0) {
-          this.selectedTemplateFile = templates[0].file;
+        const term = (document.getElementById("template-search-input")?.value || "").toLowerCase().trim();
+        const cat = (document.getElementById("template-category-filter")?.value || "").trim();
+
+        const filtered = this.templates.filter(t => {
+          const matchCat = !cat || t.category === cat;
+          const matchTerm = !term ||
+            (t.name && t.name.toLowerCase().includes(term)) ||
+            (t.description && t.description.toLowerCase().includes(term)) ||
+            (t.category && t.category.toLowerCase().includes(term));
+          return matchCat && matchTerm;
+        });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="col-12 text-center py-4 text-muted small">No templates match your search.</div>`;
+          return;
         }
+
+        container.innerHTML = filtered.map((t) => {
+          const isSelected = this.selectedTemplateFile === t.file;
+          return `
+            <div class="col-md-6 mb-3">
+              <div class="card h-100 template-card p-3 cursor-pointer ${isSelected ? 'border-primary bg-light' : ''}"
+                   data-file="${t.file}" onclick="libraryApp.selectTemplate(this, '${t.file}')">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="bi ${t.icon || 'bi-diagram-2'} text-primary fs-4 flex-shrink-0"></i>
+                    <h6 class="mb-0 fw-bold text-truncate">${t.name}</h6>
+                  </div>
+                  ${t.category ? `<span class="badge bg-light text-secondary border flex-shrink-0">${t.category}</span>` : ""}
+                </div>
+                <p class="small text-muted mb-0">${t.description}</p>
+              </div>
+            </div>
+          `;
+        }).join("");
       }
 
       selectTemplate(element, file) {
@@ -194,11 +307,19 @@
           </div>
         `;
 
-        const onlineDiagrams = await this.api.fetchDiagrams();
+        const term = (document.getElementById("search-diagrams-input")?.value || "").trim();
+        const mode = (window.BPMN_APP.capabilities && window.BPMN_APP.capabilities.virtual_folders_mode) || "filter";
+        const isScope = mode === "scope";
+        const targetFolder = isScope ? (this.currentFolder || "/") : this.currentFolder;
+        const [onlineDiagrams, onlineFolders] = await Promise.all([
+          this.api.fetchDiagrams(false, term, "", targetFolder, !isScope),
+          this.api.fetchFolders(),
+        ]);
 
         if (onlineDiagrams !== null) {
           // Connected online: sync recents cache with live records
           this.diagrams = onlineDiagrams;
+          this.folders = onlineFolders || [];
           this.isOffline = false;
           this.diagrams.forEach(d => {
             if (window.BPMN_APP && window.BPMN_APP.recordRecentDiagram) {
@@ -209,9 +330,122 @@
           // Offline Fallback: load recently visited diagram manifest from localStorage
           this.isOffline = true;
           this.diagrams = window.BPMN_APP ? window.BPMN_APP.getRecentDiagrams() : [];
+          this.folders = [];
         }
 
+        this.renderFolderNav();
         this.render();
+      }
+
+      _readFolderFromHash() {
+        const raw = window.location.hash || "";
+        if (!raw.startsWith("#/")) return "";
+        const body = raw.slice(2).trim();
+        if (!body) return "";
+        const parts = body.split("/").filter(Boolean).map(seg => {
+          try { return decodeURIComponent(seg); } catch (_) { return seg; }
+        });
+        return parts.length ? "/" + parts.join("/") : "";
+      }
+
+      _writeFolderToHash(folderPath) {
+        const parts = (folderPath || "").split("/").filter(Boolean).map(encodeURIComponent);
+        const targetHash = parts.length ? "#/" + parts.join("/") : "#/";
+        if (window.location.hash !== targetHash) {
+          window.location.hash = targetHash;
+        }
+      }
+
+      selectFolder(folderPath) {
+        this.currentFolder = folderPath || "";
+        this._writeFolderToHash(this.currentFolder);
+        const modalFolderInput = document.getElementById("new-diagram-folder");
+        if (modalFolderInput) {
+          modalFolderInput.value = this.currentFolder || "/";
+        }
+        this.refresh();
+      }
+
+      renderFolderNav() {
+        const navBar = document.getElementById("folder-nav-bar");
+        const crumbEl = document.getElementById("folder-breadcrumbs");
+        const subEl = document.getElementById("folder-subfolders");
+        const datalist = document.getElementById("existing-folders-datalist");
+        if (!navBar || !crumbEl || !subEl) return;
+
+        if (datalist) {
+          datalist.innerHTML = this.folders
+            .map(f => `<option value="${f.path}">`)
+            .join("");
+        }
+
+        const hasNested = this.folders.some(f => f.path && f.path !== "/");
+        if (!hasNested && !this.currentFolder) {
+          navBar.classList.add("d-none");
+          return;
+        }
+        navBar.classList.remove("d-none");
+
+        // Breadcrumbs
+        const parts = (this.currentFolder || "").split("/").filter(Boolean);
+        let crumbsHtml = `<button class="btn btn-sm ${!this.currentFolder ? 'btn-primary' : 'btn-outline-secondary'} py-0 px-2" onclick="libraryApp.selectFolder('')"><i class="bi bi-folder2-open me-1"></i>All</button>`;
+        let acc = "";
+        parts.forEach((p, idx) => {
+          acc += "/" + p;
+          const isLast = idx === parts.length - 1;
+          crumbsHtml += `<span class="text-muted small">/</span><button class="btn btn-sm ${isLast ? 'btn-primary' : 'btn-outline-secondary'} py-0 px-2" onclick="libraryApp.selectFolder('${acc}')">${p}</button>`;
+        });
+        crumbEl.innerHTML = crumbsHtml;
+
+        // Immediate child folders under currentFolder (responsive grid)
+        const mode = (window.BPMN_APP.capabilities && window.BPMN_APP.capabilities.virtual_folders_mode) || "filter";
+        const modeBadge = document.getElementById("folder-mode-badge");
+        if (modeBadge) {
+          const isHidden = (this.currentFolder || "").split("/").some(s => s.startsWith("!"));
+          modeBadge.innerText = isHidden
+            ? "Hidden Folder (Direct URL)"
+            : (mode === "scope" ? "Scope: Exact folder" : "Filter: Includes subfolders");
+        }
+
+        const prefix = this.currentFolder ? this.currentFolder + "/" : "/";
+        const childCounts = {};
+        this.folders.forEach(f => {
+          if (!f.path || f.path === "/") return;
+          if (!this.currentFolder) {
+            const top = "/" + f.path.split("/").filter(Boolean)[0];
+            childCounts[top] = (childCounts[top] || 0) + f.count;
+          } else if (f.path.startsWith(prefix)) {
+            const rest = f.path.slice(prefix.length).split("/").filter(Boolean);
+            if (rest.length > 0) {
+              const child = this.currentFolder + "/" + rest[0];
+              childCounts[child] = (childCounts[child] || 0) + f.count;
+            }
+          }
+        });
+
+        const childKeys = Object.keys(childCounts).sort();
+        if (childKeys.length === 0) {
+          subEl.classList.add("d-none");
+          subEl.innerHTML = "";
+        } else {
+          subEl.classList.remove("d-none");
+          subEl.innerHTML = childKeys.map(path => {
+            const label = path.split("/").filter(Boolean).pop();
+            return `
+              <div class="col">
+                <button type="button"
+                  class="btn btn-light border w-100 d-flex align-items-center justify-content-between gap-2 py-1 px-2 text-start shadow-xs"
+                  onclick="libraryApp.selectFolder('${path}')" title="${path}">
+                  <span class="d-flex align-items-center gap-1 min-w-0">
+                    <i class="bi bi-folder-fill text-warning flex-shrink-0"></i>
+                    <span class="small fw-semibold text-truncate">${label}</span>
+                  </span>
+                  <span class="badge bg-secondary-subtle text-dark flex-shrink-0">${childCounts[path]}</span>
+                </button>
+              </div>
+            `;
+          }).join("");
+        }
       }
 
       removeRecent(id, event) {
@@ -222,14 +456,33 @@
         }
       }
 
+      async openEditPrompt(id, event) {
+        if (event) event.preventDefault();
+        const meta = this.diagrams.find(d => d.id === id) || { id };
+        const editLink = `edit/?id=${encodeURIComponent(id)}`;
+        if (window.BPMN_APP && window.BPMN_APP.confirmAndOpenEditor) {
+          await window.BPMN_APP.confirmAndOpenEditor(meta, editLink);
+        } else {
+          window.location.href = editLink;
+        }
+      }
+
       render() {
         const container = document.getElementById("diagrams-list-container");
         const term = (document.getElementById("search-diagrams-input")?.value || "").toLowerCase().trim();
-        const filtered = this.diagrams.filter(d => 
-          !term ||
-          (d.friendly_name && d.friendly_name.toLowerCase().includes(term)) ||
-          (d.project_name && d.project_name.toLowerCase().includes(term))
-        );
+        const filtered = this.diagrams.filter(d => {
+          const fp = d.folder_path || "/";
+          const isHidden = fp.split("/").some(s => s.startsWith("!"));
+          const currentIsHidden = (this.currentFolder || "").split("/").some(s => s.startsWith("!"));
+          if (isHidden && !currentIsHidden) return false;
+          const matchesTerm = !term ||
+            (d.friendly_name && d.friendly_name.toLowerCase().includes(term)) ||
+            (d.project_name && d.project_name.toLowerCase().includes(term)) ||
+            (d.folder_path && d.folder_path.toLowerCase().includes(term));
+          const matchesFolder = !this.currentFolder || !this.isOffline ||
+            (d.folder_path && (d.folder_path === this.currentFolder || d.folder_path.startsWith(this.currentFolder + "/")));
+          return matchesTerm && matchesFolder;
+        });
 
         let html = "";
 
@@ -273,9 +526,17 @@
 
         html += filtered.map(d => {
           const isLocked = Boolean(d.locked_by);
-          const lockBadge = isLocked 
+          const lockBadge = isLocked
             ? `<span class="badge bg-warning text-dark"><i class="bi bi-lock me-1"></i>Locked by ${d.locked_by}</span>`
             : `<span class="badge bg-light text-secondary border"><i class="bi bi-unlock me-1"></i>Available</span>`;
+
+          const visibilityBadge = d.visibility === "private"
+            ? `<span class="badge bg-secondary text-white ms-1" title="Private diagram (Author & Admins only)"><i class="bi bi-eye-slash me-1"></i>Private</span>`
+            : "";
+
+          const finalBadge = d.is_final
+            ? `<span class="badge bg-info text-white ms-1" title="Marked as Final"><i class="bi bi-patch-check-fill me-1"></i>Final</span>`
+            : "";
 
           // If offline, use dataStaticServeUrl directly; otherwise use API endpoint
           const previewUrl = this.isOffline && this.api.dataStaticServeUrl
@@ -306,12 +567,15 @@
                     <h6 class="card-title fw-bold text-truncate mb-0" style="max-width: 200px;" title="${d.friendly_name}">
                       <a href="${viewLink}" class="text-dark text-decoration-none">${d.friendly_name}</a>
                     </h6>
-                    <div class="d-flex align-items-center">
+                    <div class="d-flex align-items-center flex-wrap gap-1">
+                      ${visibilityBadge}
+                      ${finalBadge}
                       ${lockBadge}
                       ${dismissBtn}
                     </div>
                   </div>
                   <p class="small text-muted mb-2 text-truncate" title="${d.project_name || 'Uncategorized Process'}">${d.project_name || "Uncategorized Process"}</p>
+                  ${d.folder_path && d.folder_path !== "/" ? `<div class="mb-2"><button type="button" class="badge bg-light text-primary border text-decoration-none" onclick="libraryApp.selectFolder('${d.folder_path}')" title="Filter folder ${d.folder_path}"><i class="bi bi-folder2 me-1"></i>${d.folder_path}</button></div>` : ""}
                   <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
                     <span class="small text-muted text-truncate me-2" style="font-size: 0.72rem; max-width: 170px;" title="${authorStr}${fullTime ? ' &bull; ' + fullTime : ''}">
                       <i class="bi bi-person me-1"></i>${authorStr}${timeStr ? ` &bull; ${timeStr}` : ''}
@@ -320,7 +584,7 @@
                       <a href="${viewLink}" class="btn btn-primary btn-sm px-3 fw-bold">
                         <i class="bi bi-eye me-1"></i> View
                       </a>
-                      <a href="${editLink}" class="btn btn-outline-primary btn-sm" title="Edit Process">
+                      <a href="${editLink}" onclick="libraryApp.openEditPrompt('${d.id}', event)" class="btn btn-outline-primary btn-sm" title="Edit Process">
                         <i class="bi bi-pencil-square"></i>
                       </a>
                     </div>
@@ -338,6 +602,8 @@
         const friendlyName = document.getElementById("new-flow-name").value.trim();
         const projectName = document.getElementById("new-project-name").value.trim();
         const projectDesc = document.getElementById("new-project-desc").value.trim();
+        const visibility = document.getElementById("new-diagram-visibility")?.value || "public";
+        const folderPath = document.getElementById("new-diagram-folder")?.value.trim() || "/";
         const uploadInput = document.getElementById("new-diagram-upload");
 
         if (!friendlyName) {
@@ -353,7 +619,7 @@
         }
 
         try {
-          const res = await this.api.createDiagram(friendlyName, projectName, projectDesc, initialXml);
+          const res = await this.api.createDiagram(friendlyName, projectName, projectDesc, initialXml, visibility, folderPath);
           const modalEl = document.getElementById("newDiagramModal");
           const modal = bootstrap.Modal.getInstance(modalEl);
           if (modal) modal.hide();

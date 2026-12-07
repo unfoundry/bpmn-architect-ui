@@ -27,6 +27,11 @@ class BPMNViewerWrapper {
     this.viewer = new window.BpmnJS({
       container: this.container,
     });
+
+    if (window.BPMNEnhancements) {
+      window.BPMNEnhancements.attachLineJumpRenderer(this.viewer);
+      window.BPMNEnhancements.attachHoverFlowAnimation(this.viewer);
+    }
   }
 
   /**

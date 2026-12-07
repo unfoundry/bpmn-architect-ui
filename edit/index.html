@@ -32,89 +32,80 @@
   </div>
 
   <!-- =========================================================================
-       2. TOP RIBBON HEADER
+       2. TOP RIBBON HEADER (Compact Menu Bar + Lock Status)
        ========================================================================= -->
   <header class="ribbon-header">
-    <div class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-2 min-w-0">
       <a href="../view/" id="back-viewer-btn" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Return to Viewer">
-        <i class="bi bi-arrow-left me-1"></i> Viewer
+        <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline ms-1">Viewer</span>
       </a>
-      <div class="vr opacity-25"></div>
-      <a href="../" class="ribbon-brand text-decoration-none d-none d-sm-flex">
-        <img src="../assets/img/bpmn-architect.svg" alt="BPMN Architect" height="30" class="d-inline-block">
+      <a href="../" class="ribbon-brand text-decoration-none d-none d-lg-flex">
+        <img src="../assets/img/bpmn-architect.svg" alt="BPMN Architect" height="28" class="d-inline-block">
       </a>
-      <div class="d-flex align-items-center gap-2 border-start ps-3">
-        <span id="header-flow-title" class="fw-bold text-dark fs-6 text-truncate" style="max-width: 260px;">Process Editor</span>
+
+      <!-- File / Edit / View Menus -->
+      <div class="d-flex align-items-center gap-1 border-start ps-2">
+        <!-- File Menu -->
+        <div class="dropdown">
+          <button class="tool-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">File</button>
+          <ul class="dropdown-menu shadow-sm">
+            <li><a class="dropdown-item small fw-semibold" href="#" onclick="editApp.saveDiagram(); return false;"><i class="bi bi-floppy me-2 text-primary"></i>Save</a></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.saveAndClose(); return false;"><i class="bi bi-box-arrow-left me-2 text-primary"></i>Save &amp; Close</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.downloadSvg(); return false;"><i class="bi bi-image me-2 text-secondary"></i>Export to SVG</a></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.downloadBpmn(); return false;"><i class="bi bi-file-earmark-code me-2 text-secondary"></i>Download BPMN</a></li>
+          </ul>
+        </div>
+
+        <!-- Edit Menu -->
+        <div class="dropdown">
+          <button class="tool-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">Edit</button>
+          <ul class="dropdown-menu shadow-sm">
+            <li><a class="dropdown-item small" href="#" onclick="editApp.editor.undo(); return false;"><i class="bi bi-arrow-counterclockwise me-2"></i>Undo</a></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.editor.redo(); return false;"><i class="bi bi-arrow-clockwise me-2"></i>Redo</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.editor.relayoutConnections(); return false;"><i class="bi bi-diagram-3 me-2 text-primary"></i>Reroute</a></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.openLayoutsModal(); return false;"><i class="bi bi-puzzle me-2 text-primary"></i>Add Layout</a></li>
+          </ul>
+        </div>
+
+        <!-- View Menu -->
+        <div class="dropdown">
+          <button class="tool-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">View</button>
+          <ul class="dropdown-menu shadow-sm">
+            <li><a class="dropdown-item small" href="#" onclick="editApp.editor.fitViewport(); return false;"><i class="bi bi-arrows-fullscreen me-2"></i>Autofit</a></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.toggleGrid(); return false;"><i class="bi bi-grid-3x3 me-2"></i>Grid</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small" href="#" id="menu-toggle-metadata"><i class="bi bi-layout-sidebar me-2"></i> Metadata</a></li>
+            <li><a class="dropdown-item small" href="#" id="menu-toggle-props"><i class="bi bi-layout-sidebar-reverse me-2"></i> Properties</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item small" href="#" onclick="editApp.openPresentationMode(); return false;"><i class="bi bi-easel me-2 text-primary"></i>Presentation Mode</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="d-none d-md-flex align-items-center gap-2 border-start ps-2 min-w-0">
+        <span id="header-flow-title" class="fw-bold text-dark small text-truncate" style="max-width: 170px;">Process Editor</span>
         <span id="dirty-state-badge" class="dirty-indicator clean">
           <i class="bi bi-check2"></i> Saved
         </span>
       </div>
     </div>
 
-    <!-- Quick Actions (Undo, Redo, Zoom, Fit, Save) -->
-    <div class="d-flex align-items-center gap-2">
-      <button class="tool-btn" onclick="editApp.editor.undo()" title="Undo (Ctrl+Z)">
-        <i class="bi bi-arrow-counterclockwise"></i> Undo
-      </button>
-      <button class="tool-btn" onclick="editApp.editor.redo()" title="Redo (Ctrl+Y)">
-        <i class="bi bi-arrow-clockwise"></i> Redo
-      </button>
-      <div class="vr opacity-25 mx-1"></div>
-      <button class="tool-btn" onclick="editApp.editor.fitViewport()" title="Auto-Fit">
-        <i class="bi bi-arrows-fullscreen"></i> Auto-Fit
-      </button>
-      <button class="tool-btn" onclick="editApp.editor.zoomIn()" title="Zoom In">
-        <i class="bi bi-zoom-in"></i>
-      </button>
-      <button class="tool-btn" onclick="editApp.editor.zoomOut()" title="Zoom Out">
-        <i class="bi bi-zoom-out"></i>
-      </button>
-      <button class="tool-btn" onclick="editApp.toggleGrid()" title="Toggle Grid">
-        <i class="bi bi-grid-3x3"></i>
-      </button>
-
-      <div class="dropdown">
-        <button class="tool-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
-          <i class="bi bi-download"></i> Export
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-          <li><a class="dropdown-item small" href="#" onclick="editApp.downloadBpmn(); return false;"><i class="bi bi-file-earmark-code me-2 text-primary"></i> Download .bpmn</a></li>
-          <li><a class="dropdown-item small" href="#" onclick="editApp.downloadSvg(); return false;"><i class="bi bi-image me-2 text-primary"></i> Export as SVG</a></li>
-        </ul>
-      </div>
-
-      <div class="vr opacity-25 mx-1"></div>
-
-      <!-- Save & Exit Buttons -->
-      <button id="save-btn" class="btn btn-primary btn-sm px-3 fw-bold" onclick="editApp.saveDiagram()">
-        <i class="bi bi-floppy me-1"></i> Save
-      </button>
-      <button class="btn btn-outline-secondary btn-sm px-2" onclick="editApp.saveAndClose()" title="Save and return to Viewer">
-        <i class="bi bi-box-arrow-left me-1"></i> Save &amp; Close
-      </button>
-
-      <div id="navbar-user-display" class="ms-2 d-none d-lg-block"></div>
-    </div>
-  </header>
-
-  <!-- Cooperative Lock Status Bar -->
-  <div class="editor-toolbar">
-    <div class="d-flex align-items-center gap-3">
-      <span id="lock-badge" class="lock-badge locked-self">
-        <span class="pulse-dot"></span> Lock Held (Editing Active)
+    <!-- Right Header: Lock Status + Yield Lock + Save + User -->
+    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+      <span id="lock-badge" class="lock-badge locked-self d-none d-lg-inline-flex">
+        <span class="pulse-dot"></span> Lock Held
       </span>
-      <button id="yield-lock-btn" class="btn btn-xs btn-outline-danger py-0 px-2 small" style="font-size:0.75rem;" onclick="editApp.yieldLock()">
+      <button id="yield-lock-btn" class="btn btn-outline-danger btn-sm py-1 px-2 d-none d-sm-inline-flex align-items-center" style="font-size:0.75rem;" onclick="editApp.yieldLock()" title="Save & Yield Edit Lock">
         Yield Lock
       </button>
+      <button id="save-btn" class="btn btn-primary btn-sm px-2 px-md-3 fw-bold" onclick="editApp.saveDiagram()">
+        <i class="bi bi-floppy"></i><span class="d-none d-sm-inline ms-1">Save</span>
+      </button>
+      <div id="navbar-user-display" class="d-none d-xl-block"></div>
     </div>
-
-    <div class="d-flex align-items-center gap-3">
-      <span class="small text-muted">
-        <i class="bi bi-people me-1"></i> Collaborators:
-        <span id="active-viewers-count" class="fw-semibold text-dark">You</span>
-      </span>
-    </div>
-  </div>
+  </header>
 
   <!-- Workspace (Sidebar + Canvas) -->
   <div class="workspace-wrapper">
@@ -129,6 +120,10 @@
         <label class="sidebar-section-title">Process Category</label>
         <input type="text" id="meta-project-name" class="form-control form-control-sm mb-3" placeholder="e.g. Finance Operations" onchange="editApp.editor.setDirty(true)">
 
+        <label class="sidebar-section-title">Folder Path</label>
+        <input type="text" id="meta-folder-path" list="edit-folders-datalist" class="form-control form-control-sm mb-3" placeholder="/ (Root) or /Clinical/Emergency" onchange="editApp.editor.setDirty(true)">
+        <datalist id="edit-folders-datalist"></datalist>
+
         <label class="sidebar-section-title">Flow Name</label>
         <input type="text" id="meta-friendly-name" class="form-control form-control-sm mb-3 fw-bold" placeholder="e.g. Invoice Approval" onchange="editApp.editor.setDirty(true)">
 
@@ -136,49 +131,27 @@
         <textarea id="meta-description" class="form-control form-control-sm" rows="3" placeholder="Process objectives..." onchange="editApp.editor.setDirty(true)"></textarea>
       </div>
 
-      <!-- Section 2: Extended BPMN Quick Tools (including Comments) -->
-      <div class="sidebar-section">
-        <div class="sidebar-section-title d-flex justify-content-between align-items-center">
-          <span>Quick BPMN Tools</span>
-          <span class="badge bg-light text-primary border">Extended</span>
+      <!-- Section 2: Governance (Visibility & Final Status) -->
+      <div class="sidebar-section" id="governance-section">
+        <div class="sidebar-section-title d-flex justify-content-between align-items-center mb-2">
+          <span>Governance &amp; Access</span>
+          <span class="badge bg-light text-secondary border">NHS Controls</span>
         </div>
 
-        <div class="quick-tools-grid mt-2">
-          <!-- Dedicated Comment Annotation Tool -->
-          <div class="quick-tool-card" onclick="editApp.editor.addCommentAnnotation()" title="Drop a comment note connected to selected element">
-            <i class="bi bi-chat-left-text text-warning"></i>
-            <span>Add Comment</span>
-          </div>
+        <div class="mb-2" id="edit-visibility-group">
+          <label class="form-label small fw-semibold mb-1">Visibility</label>
+          <select id="meta-visibility" class="form-select form-select-sm" onchange="editApp.editor.setDirty(true)">
+            <option value="public">Public (All Staff)</option>
+            <option value="private">Private (Author &amp; Admins)</option>
+          </select>
+        </div>
 
-          <!-- User Task -->
-          <div class="quick-tool-card" onclick="editApp.editor.createQuickElement('bpmn:UserTask', 'User Action')" title="User Task">
-            <i class="bi bi-person text-primary"></i>
-            <span>User Task</span>
-          </div>
-
-          <!-- Service Task -->
-          <div class="quick-tool-card" onclick="editApp.editor.createQuickElement('bpmn:ServiceTask', 'API Service')" title="Service Task">
-            <i class="bi bi-gear text-info"></i>
-            <span>Service Task</span>
-          </div>
-
-          <!-- Exclusive Gateway -->
-          <div class="quick-tool-card" onclick="editApp.editor.createQuickElement('bpmn:ExclusiveGateway')" title="Decision Gate">
-            <i class="bi bi-x-diamond text-danger"></i>
-            <span>Decision Gate</span>
-          </div>
-
-          <!-- Parallel Gateway -->
-          <div class="quick-tool-card" onclick="editApp.editor.createQuickElement('bpmn:ParallelGateway')" title="Parallel Fork / Join">
-            <i class="bi bi-plus-square text-success"></i>
-            <span>Parallel Gate</span>
-          </div>
-
-          <!-- End Event -->
-          <div class="quick-tool-card" onclick="editApp.editor.createQuickElement('bpmn:EndEvent', 'End')" title="End Event">
-            <i class="bi bi-record-circle text-dark"></i>
-            <span>End Event</span>
-          </div>
+        <div class="form-check form-switch mt-2" id="edit-final-group">
+          <input class="form-check-input" type="checkbox" id="meta-is-final" onchange="editApp.editor.setDirty(true)">
+          <label class="form-check-label small fw-semibold" for="meta-is-final">
+            Mark as Final
+          </label>
+          <div class="text-muted" style="font-size: 0.72rem;">Locks editing to author or AD Admins with confirmation.</div>
         </div>
       </div>
 
@@ -192,7 +165,127 @@
     <!-- Canvas Area (With Native Palette Fully Enabled) -->
     <section class="canvas-area with-grid flex-grow-1 position-relative">
       <div id="bpmn-canvas"></div>
+
+      <!-- Bottom-Left Validation Issues Dock -->
+      <div id="validation-dock" class="validation-dock">
+        <div class="validation-header" onclick="editApp.toggleValidationList()">
+          <span>
+            <i id="validation-status-icon" class="bi bi-check-circle-fill text-success me-1"></i>
+            <span id="validation-title">Validation issues (0)</span>
+          </span>
+          <i id="validation-chevron" class="bi bi-chevron-up"></i>
+        </div>
+        <div id="validation-list" class="validation-list d-none">
+          <div class="p-2 text-muted small">No issues found.</div>
+        </div>
+      </div>
     </section>
+
+    <!-- Resizable & Collapsible Right Property Sidebar -->
+    <aside class="property-sidebar" id="property-sidebar">
+      <div class="property-resizer" id="property-resizer" title="Drag to resize"></div>
+      <div class="sidebar-header">
+        <span class="small fw-bold text-uppercase text-muted"><i class="bi bi-sliders2 me-1"></i> Properties</span>
+      </div>
+
+      <div class="p-3 flex-grow-1">
+        <div id="prop-empty-state" class="text-muted small py-4 text-center">
+          <i class="bi bi-cursor fs-4 d-block mb-2 text-primary"></i>
+          Select any block or connection on the canvas to edit its properties and description.
+        </div>
+
+        <div id="prop-form" class="d-none">
+          <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <i class="bi bi-box text-primary"></i>
+            <span id="prop-element-type" class="fw-bold small text-dark">Element</span>
+          </div>
+
+          <div class="mb-3">
+            <label class="sidebar-section-title">Name</label>
+            <input type="text" id="prop-el-name" class="form-control form-control-sm" placeholder="Element label...">
+          </div>
+
+          <div class="mb-3">
+            <label class="sidebar-section-title">ID <span class="text-danger">*</span></label>
+            <input type="text" id="prop-el-id" class="form-control form-control-sm font-monospace" placeholder="Element_ID">
+          </div>
+
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <label class="sidebar-section-title mb-1">Description</label>
+              <span id="prop-desc-count" class="text-muted" style="font-size: 0.7rem;">0/10000</span>
+            </div>
+            <textarea id="prop-el-desc" class="form-control form-control-sm" rows="4" maxlength="10000" placeholder="Add block documentation or clinical/operational notes..."></textarea>
+          </div>
+
+          <!-- Conditional Branching Section (shown for SequenceFlows from Exclusive/Inclusive/Complex Gateways) -->
+          <div class="mb-3 pt-2 border-top d-none" id="prop-condition-group">
+            <label class="sidebar-section-title mb-2"><i class="bi bi-signpost-split me-1 text-primary"></i>Conditions</label>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" id="prop-el-default">
+              <label class="form-check-label small fw-semibold" for="prop-el-default">Make default path</label>
+              <div class="text-muted" style="font-size: 0.72rem;">If no other path conditions are true, the default path will be used automatically.</div>
+            </div>
+            <div>
+              <label class="form-label small fw-semibold mb-1">Condition</label>
+              <input type="text" id="prop-el-condition" class="form-control form-control-sm font-monospace" placeholder="e.g. =safe==True">
+            </div>
+          </div>
+
+          <div class="mb-2" id="prop-color-group">
+            <label class="sidebar-section-title">Background &amp; Border Colour</label>
+            <div id="prop-color-swatches" class="bpmn-color-grid mt-1"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <button id="exit-presentation-btn" class="btn btn-dark btn-sm shadow exit-presentation-btn" onclick="editApp.togglePresentationMode(false)">
+    <i class="bi bi-fullscreen-exit"></i> Exit Presentation (Esc)
+  </button>
+
+  <!-- Searchable Blocks Modal (Ctrl+K) -->
+  <div class="modal fade" id="blockSearchModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header py-2 px-3">
+          <h6 class="modal-title fw-bold"><i class="bi bi-search text-primary me-2"></i>Search BPMN Blocks</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3">
+          <input type="text" id="block-search-input" class="form-control form-control-sm mb-3" placeholder="Type to filter tasks, gateways, events, sub-processes...">
+          <div id="block-search-results" class="list-group list-group-flush" style="max-height: 360px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Searchable Layouts Modal (Non-Destructive Side Insert) -->
+  <div class="modal fade" id="layoutsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header py-2 px-3">
+          <div>
+            <h5 class="modal-title fw-bold mb-0"><i class="bi bi-puzzle-fill text-primary me-2"></i>Add Layout</h5>
+            <div class="small text-muted">Insert a reusable process layout to the side without overwriting existing work.</div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="input-group input-group-sm" style="max-width: 340px;">
+              <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+              <input type="text" id="layout-search-input" class="form-control border-start-0" placeholder="Search layouts...">
+            </div>
+            <select id="layout-category-filter" class="form-select form-select-sm" style="width: 160px;">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+          <div class="row g-3" id="layouts-grid"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Static Status Footer -->
@@ -212,6 +305,7 @@
   <script src="../assets/js/common.js"></script>
   <script src="../assets/js/api-client.js"></script>
   <script src="../assets/js/lock-client.js"></script>
+  <script src="../assets/js/bpmn-enhancements.js"></script>
   <script src="../assets/js/editor.js"></script>
 
   <script>
@@ -239,14 +333,26 @@
           return;
         }
 
-        // Setup back button
+        // Setup back button & collapsible sidebars (auto-collapsed on smaller screens)
         document.getElementById("back-viewer-btn").href = `../view/?id=${encodeURIComponent(this.diagramId)}`;
+        window.BPMN_APP.initCollapsibleSidebar("edit-sidebar", "menu-toggle-metadata", "bpmn_edit_sidebar_collapsed");
+        window.BPMN_APP.initCollapsibleSidebar("property-sidebar", "menu-toggle-props", "bpmn_prop_sidebar_collapsed");
+        this._initPropertyResizer();
 
         // Initialize Modeler
         const canvasContainer = document.getElementById("bpmn-canvas");
         this.editor = new BPMNEditorWrapper(canvasContainer, {
           onDirtyStateChange: (dirty) => this.updateDirtyState(dirty),
         });
+
+        // Wire palette callbacks, property panel, validation, and shortcuts
+        window.BPMNEnhancementsCallbacks = {
+          onOpenBlockSearch: () => this.openBlockSearchModal(),
+          onOpenPatterns: () => this.openLayoutsModal(),
+        };
+        this._initPropertyInspector();
+        this._initValidationWatcher();
+        this._initShortcuts();
 
         // Attempt connection & lock acquisition
         await this.connectAndAcquire();
@@ -265,6 +371,46 @@
         `;
 
         try {
+          // Check Final governance before acquiring lock (protects direct /edit/?id=... URLs too)
+          this.metadata = await this.api.fetchDiagramMetadata(this.diagramId).catch(() => null);
+          if (this.metadata && this.metadata.is_final) {
+            const user = await window.BPMN_APP.loadUser();
+            const policy = (window.BPMN_APP.capabilities && window.BPMN_APP.capabilities.final_edit_policy) || "author_or_admin";
+            const isAdmin = Boolean(user && (user.is_admin || user.role === "admin"));
+            const isAuthor = Boolean(user && this.metadata.author && user.username === this.metadata.author);
+
+            if ((policy === "admin_only" && !isAdmin) || (policy === "author_or_admin" && !isAdmin && !isAuthor)) {
+              card.innerHTML = `
+                <div class="mb-3"><i class="bi bi-patch-check-fill text-info" style="font-size: 3.5rem;"></i></div>
+                <h4 class="fw-bold mb-2">Marked as Final</h4>
+                <p class="text-muted small mb-4">
+                  This diagram has been marked as <strong>Final</strong>. Only the author (<strong>${this.metadata.author || "unknown"}</strong>) or an administrator may edit or re-open it.
+                </p>
+                <button class="btn btn-primary" onclick="editApp.returnToViewer()">
+                  <i class="bi bi-eye me-1"></i> Return to Viewer
+                </button>
+              `;
+              return;
+            }
+
+            if (sessionStorage.getItem(`bpmn_final_ack_${this.diagramId}`) !== "1") {
+              const ack = await Swal.fire({
+                title: "This file has been marked as final, proceed?",
+                text: "Modifying a Final diagram will be recorded in the governance audit log.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Yes, Proceed",
+                cancelButtonText: "Return to Viewer",
+                confirmButtonColor: "#ff851b",
+              });
+              if (!ack.isConfirmed) {
+                this.returnToViewer();
+                return;
+              }
+            }
+            sessionStorage.removeItem(`bpmn_final_ack_${this.diagramId}`);
+          }
+
           // Initialize Lock Client
           this.lockClient = new BPMNLockClient(this.api, this.diagramId, {
             heartbeatIntervalSec: 15,
@@ -375,8 +521,18 @@
         document.getElementById("header-flow-title").innerText = meta.friendly_name || meta.id;
         document.title = `${meta.friendly_name || meta.id} (Editing) - BPMN Architect`;
         document.getElementById("meta-project-name").value = meta.project_name || "";
+        const folderEl = document.getElementById("meta-folder-path");
+        if (folderEl) folderEl.value = meta.folder_path || "/";
         document.getElementById("meta-friendly-name").value = meta.friendly_name || meta.id;
         document.getElementById("meta-description").value = meta.project_description || "";
+        const visEl = document.getElementById("meta-visibility");
+        if (visEl) visEl.value = meta.visibility || "public";
+        const finalEl = document.getElementById("meta-is-final");
+        if (finalEl) finalEl.checked = Boolean(meta.is_final);
+        const user = window.BPMN_APP && window.BPMN_APP.user;
+        const canGovern = Boolean(user && (user.is_admin || user.role === "admin" || (meta.author && user.username === meta.author)));
+        if (visEl) visEl.disabled = !canGovern;
+        if (finalEl) finalEl.disabled = !canGovern;
         document.getElementById("meta-author").innerText = meta.author || "Unknown";
         document.getElementById("meta-updated").innerText = meta.updated_at ? new Date(meta.updated_at).toLocaleString() : "-";
       }
@@ -451,7 +607,10 @@
           const metadataUpdates = {
             friendly_name: document.getElementById("meta-friendly-name").value.trim(),
             project_name: document.getElementById("meta-project-name").value.trim(),
+            folder_path: document.getElementById("meta-folder-path")?.value.trim() || "/",
             project_description: document.getElementById("meta-description").value.trim(),
+            visibility: document.getElementById("meta-visibility")?.value || "public",
+            is_final: Boolean(document.getElementById("meta-is-final")?.checked),
           };
 
           if (this.isOfflineMode) {
@@ -512,6 +671,343 @@
 
       toggleGrid() {
         document.querySelector(".canvas-area")?.classList.toggle("with-grid");
+      }
+
+      openPresentationMode() {
+        window.open(`../embed/?id=${encodeURIComponent(this.diagramId)}&annotate=true`, "_blank");
+      }
+
+      _initShortcuts() {
+        document.addEventListener("keydown", (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            this.openBlockSearchModal();
+          }
+        });
+      }
+
+      _initPropertyResizer() {
+        const sidebar = document.getElementById("property-sidebar");
+        const resizer = document.getElementById("property-resizer");
+        if (!sidebar || !resizer) return;
+
+        const savedWidth = localStorage.getItem("bpmn_prop_sidebar_width");
+        if (savedWidth) sidebar.style.width = `${savedWidth}px`;
+
+        let startX = 0;
+        let startW = 0;
+        const onMove = (ev) => {
+          const nextW = Math.min(520, Math.max(240, startW + (startX - ev.clientX)));
+          sidebar.style.width = `${nextW}px`;
+        };
+        const onUp = () => {
+          resizer.classList.remove("resizing");
+          document.removeEventListener("mousemove", onMove);
+          document.removeEventListener("mouseup", onUp);
+          localStorage.setItem("bpmn_prop_sidebar_width", String(parseInt(sidebar.style.width, 10) || 300));
+          window.dispatchEvent(new Event("resize"));
+        };
+        resizer.addEventListener("mousedown", (ev) => {
+          startX = ev.clientX;
+          startW = sidebar.getBoundingClientRect().width;
+          resizer.classList.add("resizing");
+          document.addEventListener("mousemove", onMove);
+          document.addEventListener("mouseup", onUp);
+        });
+      }
+
+      _initPropertyInspector() {
+        if (!this.editor || !this.editor.modeler) return;
+        const modeler = this.editor.modeler;
+        const eventBus = modeler.get("eventBus");
+        const modeling = modeler.get("modeling");
+        const bpmnFactory = modeler.get("bpmnFactory");
+
+        this._selectedElement = null;
+        const nameInput = document.getElementById("prop-el-name");
+        const idInput = document.getElementById("prop-el-id");
+        const descInput = document.getElementById("prop-el-desc");
+        const descCount = document.getElementById("prop-desc-count");
+        const condGroup = document.getElementById("prop-condition-group");
+        const defaultCheck = document.getElementById("prop-el-default");
+        const condInput = document.getElementById("prop-el-condition");
+        const swatchBox = document.getElementById("prop-color-swatches");
+
+        if (swatchBox && window.BPMNEnhancements) {
+          swatchBox.innerHTML = "";
+          window.BPMNEnhancements.NHS_COLOR_SWATCHES.forEach((sw) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "bpmn-color-swatch";
+            btn.title = sw.name;
+            btn.style.backgroundColor = sw.preview;
+            btn.style.borderColor = sw.border;
+            btn.addEventListener("click", () => {
+              if (!this._selectedElement) return;
+              modeling.setColor([this._selectedElement], { fill: sw.fill, stroke: sw.stroke });
+            });
+            swatchBox.appendChild(btn);
+          });
+        }
+
+        const isBranchingEdge = (el) => {
+          if (!el || el.type !== "bpmn:SequenceFlow" || !el.source) return false;
+          return [
+            "bpmn:ExclusiveGateway",
+            "bpmn:InclusiveGateway",
+            "bpmn:ComplexGateway",
+          ].includes(el.source.type);
+        };
+
+        const bindSelection = (el) => {
+          const root = modeler.get("canvas").getRootElement();
+          const emptyEl = document.getElementById("prop-empty-state");
+          const formEl = document.getElementById("prop-form");
+          if (!el || el === root || el.type === "label") {
+            this._selectedElement = null;
+            emptyEl?.classList.remove("d-none");
+            formEl?.classList.add("d-none");
+            return;
+          }
+          this._selectedElement = el;
+          emptyEl?.classList.add("d-none");
+          formEl?.classList.remove("d-none");
+
+          const bo = el.businessObject || {};
+          document.getElementById("prop-element-type").innerText = el.type.replace("bpmn:", "");
+          nameInput.value = bo.name || "";
+          idInput.value = bo.id || "";
+          const docs = (bo.documentation || []).map((d) => d.text).filter(Boolean).join("\n");
+          descInput.value = docs;
+          if (descCount) descCount.innerText = `${docs.length}/10000`;
+          document.getElementById("prop-color-group")?.classList.toggle("d-none", Boolean(el.waypoints));
+
+          if (isBranchingEdge(el)) {
+            condGroup?.classList.remove("d-none");
+            const srcBo = el.source.businessObject || {};
+            const isDef = Boolean(srcBo.default && srcBo.default.id === bo.id);
+            if (defaultCheck) defaultCheck.checked = isDef;
+            if (condInput) {
+              condInput.value = (bo.conditionExpression && bo.conditionExpression.body) || "";
+              condInput.disabled = isDef;
+            }
+          } else {
+            condGroup?.classList.add("d-none");
+          }
+        };
+
+        eventBus.on("selection.changed", (e) => {
+          const sel = e.newSelection || [];
+          bindSelection(sel.length === 1 ? sel[0] : null);
+        });
+
+        nameInput?.addEventListener("input", () => {
+          if (!this._selectedElement) return;
+          modeling.updateLabel(this._selectedElement, nameInput.value);
+        });
+
+        idInput?.addEventListener("change", () => {
+          if (!this._selectedElement) return;
+          const nextId = idInput.value.trim();
+          if (!nextId) return;
+          try {
+            modeling.updateProperties(this._selectedElement, { id: nextId });
+          } catch (err) {
+            Swal.fire({ toast: true, position: "top-end", icon: "error", title: "Invalid or duplicate ID", timer: 2000, showConfirmButton: false });
+          }
+        });
+
+        descInput?.addEventListener("input", () => {
+          if (!this._selectedElement) return;
+          const text = descInput.value;
+          if (descCount) descCount.innerText = `${text.length}/10000`;
+          const docArr = text.trim() ? [bpmnFactory.create("bpmn:Documentation", { text })] : [];
+          modeling.updateProperties(this._selectedElement, { documentation: docArr });
+        });
+
+        defaultCheck?.addEventListener("change", () => {
+          const el = this._selectedElement;
+          if (!isBranchingEdge(el)) return;
+          const isDef = defaultCheck.checked;
+          if (isDef) {
+            modeling.updateProperties(el.source, { default: el.businessObject });
+            modeling.updateProperties(el, { conditionExpression: undefined });
+            if (condInput) {
+              condInput.value = "";
+              condInput.disabled = true;
+            }
+          } else {
+            const srcBo = el.source.businessObject || {};
+            if (srcBo.default && srcBo.default.id === el.businessObject.id) {
+              modeling.updateProperties(el.source, { default: undefined });
+            }
+            if (condInput) condInput.disabled = false;
+          }
+        });
+
+        condInput?.addEventListener("input", () => {
+          const el = this._selectedElement;
+          if (!isBranchingEdge(el)) return;
+          const body = condInput.value;
+          const expr = body.trim()
+            ? bpmnFactory.create("bpmn:FormalExpression", { body })
+            : undefined;
+          modeling.updateProperties(el, { conditionExpression: expr });
+        });
+      }
+
+      _initValidationWatcher() {
+        if (!this.editor || !this.editor.modeler) return;
+        const eventBus = this.editor.modeler.get("eventBus");
+        let timer = null;
+        const run = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => this.renderValidationIssues(), 180);
+        };
+        eventBus.on("import.done", run);
+        eventBus.on("commandStack.changed", run);
+      }
+
+      renderValidationIssues() {
+        if (!this.editor) return;
+        const issues = this.editor.validateModel();
+        const titleEl = document.getElementById("validation-title");
+        const iconEl = document.getElementById("validation-status-icon");
+        const listEl = document.getElementById("validation-list");
+        if (!titleEl || !iconEl || !listEl) return;
+
+        titleEl.innerText = `Validation issues (${issues.length})`;
+        iconEl.className = issues.length > 0
+          ? "bi bi-exclamation-triangle-fill text-warning me-1"
+          : "bi bi-check-circle-fill text-success me-1";
+
+        if (issues.length === 0) {
+          listEl.innerHTML = `<div class="p-2 text-muted small">No issues found.</div>`;
+          return;
+        }
+        listEl.innerHTML = issues.map((iss) => `
+          <div class="validation-item" onclick="editApp.editor.focusElement('${iss.elementId || ""}')">
+            <i class="bi ${iss.severity === "info" ? "bi-info-circle text-info" : "bi-exclamation-triangle text-warning"} flex-shrink-0 mt-1"></i>
+            <div>
+              <div class="fw-semibold text-dark">${iss.elementName}</div>
+              <div class="text-muted">${iss.message}</div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      toggleValidationList() {
+        const listEl = document.getElementById("validation-list");
+        const chev = document.getElementById("validation-chevron");
+        if (!listEl) return;
+        const hidden = listEl.classList.toggle("d-none");
+        if (chev) chev.className = hidden ? "bi bi-chevron-up" : "bi bi-chevron-down";
+      }
+
+      openBlockSearchModal() {
+        const modalEl = document.getElementById("blockSearchModal");
+        const inputEl = document.getElementById("block-search-input");
+        const resEl = document.getElementById("block-search-results");
+        if (!modalEl || !resEl || !window.BPMNEnhancements) return;
+
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        const render = () => {
+          const q = (inputEl.value || "").toLowerCase().trim();
+          const items = window.BPMNEnhancements.BLOCK_CATALOG.filter((b) =>
+            !q || b.name.toLowerCase().includes(q) || b.category.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q)
+          );
+          resEl.innerHTML = items.map((b, idx) => `
+            <button type="button" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2" data-block-idx="${idx}">
+              <div class="d-flex align-items-center gap-3">
+                <span class="${b.icon} fs-5 text-primary"></span>
+                <div>
+                  <div class="fw-bold small text-dark">${b.name}</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">${b.desc}</div>
+                </div>
+              </div>
+              <span class="badge bg-light text-secondary border">${b.category}</span>
+            </button>
+          `).join("");
+          resEl.querySelectorAll("[data-block-idx]").forEach((btn, i) => {
+            btn.addEventListener("click", () => {
+              this.editor.createCatalogBlock(items[i]);
+              modal.hide();
+            });
+          });
+        };
+
+        inputEl.value = "";
+        inputEl.oninput = render;
+        render();
+        modal.show();
+        setTimeout(() => inputEl.focus(), 200);
+      }
+
+      async openLayoutsModal() {
+        const modalEl = document.getElementById("layoutsModal");
+        const inputEl = document.getElementById("layout-search-input");
+        const catEl = document.getElementById("layout-category-filter");
+        const gridEl = document.getElementById("layouts-grid");
+        if (!modalEl || !gridEl) return;
+
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        if (!this._layoutsCache) {
+          this._layoutsCache = await this.api.fetchTemplatesRegistry();
+        }
+        const layouts = this._layoutsCache || [];
+
+        const cats = [...new Set(layouts.map((p) => p.category).filter(Boolean))].sort();
+        catEl.innerHTML = `<option value="">All Categories</option>` + cats.map((c) => `<option value="${c}">${c}</option>`).join("");
+
+        const render = () => {
+          const q = (inputEl.value || "").toLowerCase().trim();
+          const cat = (catEl.value || "").trim();
+          const filtered = layouts.filter((p) =>
+            (!cat || p.category === cat) &&
+            (!q || p.name.toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q))
+          );
+          if (!filtered.length) {
+            gridEl.innerHTML = `<div class="col-12 text-center py-4 text-muted small">No layouts match your search.</div>`;
+            return;
+          }
+          gridEl.innerHTML = filtered.map((p, idx) => `
+            <div class="col-md-6 col-lg-4">
+              <div class="card h-100 template-card p-3 cursor-pointer" data-layout-idx="${idx}">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi ${p.icon || 'bi-diagram-3'} fs-4 text-primary"></i>
+                    <h6 class="fw-bold mb-0">${p.name}</h6>
+                  </div>
+                  ${p.category ? `<span class="badge bg-light text-secondary border">${p.category}</span>` : ""}
+                </div>
+                <p class="small text-muted mb-3">${p.description || ""}</p>
+                <div class="mt-auto">
+                  <span class="btn btn-sm btn-outline-primary w-100 fw-semibold"><i class="bi bi-plus-circle me-1"></i>Insert to Side</span>
+                </div>
+              </div>
+            </div>
+          `).join("");
+
+          gridEl.querySelectorAll("[data-layout-idx]").forEach((card, i) => {
+            card.addEventListener("click", async () => {
+              try {
+                const xml = await this.api.fetchTemplateXml(filtered[i].file);
+                const added = await this.editor.insertPatternXml(xml);
+                modal.hide();
+                Swal.fire({ toast: true, position: "top-end", icon: "success", title: `Inserted "${filtered[i].name}" (${added} blocks)`, timer: 2000, showConfirmButton: false });
+              } catch (err) {
+                Swal.fire({ icon: "error", title: "Insert Failed", text: err.message });
+              }
+            });
+          });
+        };
+
+        inputEl.value = "";
+        inputEl.oninput = render;
+        catEl.onchange = render;
+        render();
+        modal.show();
+        setTimeout(() => inputEl.focus(), 200);
       }
 
       async downloadBpmn() {

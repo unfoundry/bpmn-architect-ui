@@ -38,6 +38,12 @@
 window.BPMN_APP = {
   config: null,
   user: null,
+  capabilities: {
+    allow_private_diagrams: true,
+    allow_final_locking: true,
+    final_edit_policy: "author_or_admin",
+    allow_user_delete: false,
+  },
 
   /**
    * Resolves a relative path based on the current page's directory depth.
@@ -76,14 +82,37 @@ window.BPMN_APP = {
   },
 
   /**
-   * Fetches the current logged in user information (from userInfoUrl or fallback).
+   * Fetches the current logged in user information (prefers /api/identity, falls back to userInfoUrl).
    */
   async loadUser() {
     if (this.user) return this.user;
     const config = await this.loadConfig();
-    const userUrl = config.endpoints && config.endpoints.userInfoUrl;
 
-    if (userUrl) {
+    // 1. Try live service /api/identity if available
+    if (typeof BPMNApiClient !== "undefined" && config.endpoints && config.endpoints.serviceUrl) {
+      try {
+        const tempClient = new BPMNApiClient(config);
+        const identity = await tempClient.fetchIdentity();
+        if (identity && identity.username) {
+          this.user = {
+            username: identity.username,
+            name: identity.display_name || identity.username,
+            email: identity.email || "",
+            role: identity.role || "editor",
+            is_admin: Boolean(identity.is_admin),
+          };
+          if (identity.capabilities) {
+            this.capabilities = { ...this.capabilities, ...identity.capabilities };
+          }
+        }
+      } catch (e) {
+        console.debug("[Common] /api/identity lookup skipped:", e);
+      }
+    }
+
+    // 2. Fallback to static userInfoUrl
+    const userUrl = config.endpoints && config.endpoints.userInfoUrl;
+    if (!this.user && userUrl) {
       try {
         const resolvedUserUrl = this.resolvePath(userUrl);
         const res = await fetch(resolvedUserUrl);
@@ -100,7 +129,8 @@ window.BPMN_APP = {
         username: localStorage.getItem("bpmn_user") || "a.taylor",
         name: "Ashley",
         email: "ashley@enterprise.org",
-        role: "Process Architect",
+        role: "editor",
+        is_admin: false,
       };
     }
 
@@ -131,6 +161,96 @@ window.BPMN_APP = {
           <span class="small fw-bold text-dark">${user.name || user.username}</span>
         </div>
       `;
+    }
+  },
+
+  /**
+   * Governance confirmation flow before entering Edit mode:
+   * 1. Prompts "Edit this project?"
+   * 2. If diagram is marked Final, checks authorization and prompts
+   *    "This file has been marked as final, proceed?"
+   */
+  async confirmAndOpenEditor(meta, editUrl) {
+    const first = await Swal.fire({
+      title: "Edit this project?",
+      text: meta && meta.friendly_name ? `Open "${meta.friendly_name}" in the Process Editor?` : "Open this project in the Process Editor?",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Continue",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#158cba",
+    });
+    if (!first.isConfirmed) return false;
+
+    if (meta && meta.is_final) {
+      const user = await this.loadUser();
+      const policy = (this.capabilities && this.capabilities.final_edit_policy) || "author_or_admin";
+      const isAdmin = Boolean(user && (user.is_admin || user.role === "admin"));
+      const isAuthor = Boolean(user && meta.author && user.username === meta.author);
+
+      if ((policy === "admin_only" && !isAdmin) || (policy === "author_or_admin" && !isAdmin && !isAuthor)) {
+        await Swal.fire({
+          icon: "warning",
+          title: "Marked as Final",
+          text: "This diagram has been marked as Final. Only the author or an administrator may edit or re-open it.",
+          confirmButtonColor: "#158cba",
+        });
+        return false;
+      }
+
+      const second = await Swal.fire({
+        title: "This file has been marked as final, proceed?",
+        text: "Modifying a Final diagram will be recorded in the governance audit log.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, Proceed",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#ff851b",
+      });
+      if (!second.isConfirmed) return false;
+      try {
+        sessionStorage.setItem(`bpmn_final_ack_${meta.id}`, "1");
+      } catch (_) {}
+    }
+
+    window.location.href = editUrl;
+    return true;
+  },
+
+  /**
+   * Wires up a collapsible sidebar that defaults to collapsed on smaller screens (<992px).
+   */
+  initCollapsibleSidebar(sidebarId, toggleBtnId, storageKey = "bpmn_sidebar_collapsed") {
+    const sidebar = document.getElementById(sidebarId);
+    const toggleBtn = document.getElementById(toggleBtnId);
+    if (!sidebar) return;
+
+    const isSmallScreen = window.innerWidth < 992;
+    const saved = localStorage.getItem(storageKey);
+    const shouldCollapse = isSmallScreen ? true : saved === "true";
+
+    const applyState = (collapsed) => {
+      sidebar.classList.toggle("collapsed", collapsed);
+      if (toggleBtn) {
+        toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+        const icon = toggleBtn.querySelector("i");
+        if (icon) {
+          icon.className = collapsed ? "bi bi-layout-sidebar" : "bi bi-layout-sidebar-inset";
+        }
+      }
+      setTimeout(() => window.dispatchEvent(new Event("resize")), 260);
+    };
+
+    applyState(shouldCollapse);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const nextCollapsed = !sidebar.classList.contains("collapsed");
+        if (window.innerWidth >= 992) {
+          localStorage.setItem(storageKey, String(nextCollapsed));
+        }
+        applyState(nextCollapsed);
+      });
     }
   },
 
