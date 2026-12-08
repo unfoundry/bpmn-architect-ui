@@ -25,7 +25,8 @@
     "enableComments": true,
     "enableDirectSvgExport": true,
     "allowOfflineMode": true,
-    "autoSaveDrafts": true
+    "autoSaveDrafts": true,
+    "promptLocalNetworkNotice": true
   },
 
   "sessions": {

@@ -97,8 +97,8 @@
       <span id="lock-badge" class="lock-badge locked-self d-none d-lg-inline-flex">
         <span class="pulse-dot"></span> Lock Held
       </span>
-      <button id="yield-lock-btn" class="btn btn-outline-danger btn-sm py-1 px-2 d-none d-sm-inline-flex align-items-center" style="font-size:0.75rem;" onclick="editApp.yieldLock()" title="Save & Yield Edit Lock">
-        Yield Lock
+      <button id="yield-lock-btn" class="btn btn-outline-danger btn-sm py-1 px-2 d-none d-sm-inline-flex align-items-center" style="font-size:0.75rem;" onclick="editApp.yieldLock()" title="Save & Release Edit Lock">
+        Release Lock
       </button>
       <button id="save-btn" class="btn btn-primary btn-sm px-2 px-md-3 fw-bold" onclick="editApp.saveDiagram()">
         <i class="bi bi-floppy"></i><span class="d-none d-sm-inline ms-1">Save</span>
@@ -115,43 +115,58 @@
         <span class="small fw-bold text-uppercase text-muted"><i class="bi bi-sliders me-1"></i> Process Details</span>
       </div>
 
-      <!-- Section 1: Metadata Fields -->
-      <div class="sidebar-section">
-        <label class="sidebar-section-title">Process Category</label>
-        <input type="text" id="meta-project-name" class="form-control form-control-sm mb-3" placeholder="e.g. Finance Operations" onchange="editApp.editor.setDirty(true)">
+      <div class="accordion accordion-flush" id="editSidebarAccordion">
+        <!-- Section 1: Metadata Fields -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button py-2 px-3 small fw-bold text-uppercase text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#acc-edit-meta" aria-expanded="true">
+              Metadata
+            </button>
+          </h2>
+          <div id="acc-edit-meta" class="accordion-collapse collapse show">
+            <div class="accordion-body p-3">
+              <label class="sidebar-section-title">Process Category</label>
+              <input type="text" id="meta-project-name" class="form-control form-control-sm mb-3" placeholder="e.g. Finance Operations" onchange="editApp.editor.setDirty(true)">
 
-        <label class="sidebar-section-title">Folder Path</label>
-        <input type="text" id="meta-folder-path" list="edit-folders-datalist" class="form-control form-control-sm mb-3" placeholder="/ (Root) or /Clinical/Emergency" onchange="editApp.editor.setDirty(true)">
-        <datalist id="edit-folders-datalist"></datalist>
+              <label class="sidebar-section-title">Folder Path</label>
+              <input type="text" id="meta-folder-path" list="edit-folders-datalist" class="form-control form-control-sm mb-3" placeholder="/ (Root) or /Clinical/Emergency" onchange="editApp.editor.setDirty(true)">
+              <datalist id="edit-folders-datalist"></datalist>
 
-        <label class="sidebar-section-title">Flow Name</label>
-        <input type="text" id="meta-friendly-name" class="form-control form-control-sm mb-3 fw-bold" placeholder="e.g. Invoice Approval" onchange="editApp.editor.setDirty(true)">
+              <label class="sidebar-section-title">Flow Name</label>
+              <input type="text" id="meta-friendly-name" class="form-control form-control-sm mb-3 fw-bold" placeholder="e.g. Invoice Approval" onchange="editApp.editor.setDirty(true)">
 
-        <label class="sidebar-section-title">Description</label>
-        <textarea id="meta-description" class="form-control form-control-sm" rows="3" placeholder="Process objectives..." onchange="editApp.editor.setDirty(true)"></textarea>
-      </div>
-
-      <!-- Section 2: Governance (Visibility & Final Status) -->
-      <div class="sidebar-section" id="governance-section">
-        <div class="sidebar-section-title d-flex justify-content-between align-items-center mb-2">
-          <span>Governance &amp; Access</span>
-          <span class="badge bg-light text-secondary border">NHS Controls</span>
+              <label class="sidebar-section-title">Description</label>
+              <textarea id="meta-description" class="form-control form-control-sm" rows="3" placeholder="Process objectives..." onchange="editApp.editor.setDirty(true)"></textarea>
+            </div>
+          </div>
         </div>
 
-        <div class="mb-2" id="edit-visibility-group">
-          <label class="form-label small fw-semibold mb-1">Visibility</label>
-          <select id="meta-visibility" class="form-select form-select-sm" onchange="editApp.editor.setDirty(true)">
-            <option value="public">Public (All Staff)</option>
-            <option value="private">Private (Author &amp; Admins)</option>
-          </select>
-        </div>
+        <!-- Section 2: Governance (Visibility & Final Status) -->
+        <div class="accordion-item" id="governance-section">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed py-2 px-3 small fw-bold text-uppercase text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#acc-edit-gov" aria-expanded="false">
+              Governance &amp; Access
+            </button>
+          </h2>
+          <div id="acc-edit-gov" class="accordion-collapse collapse">
+            <div class="accordion-body p-3">
+              <div class="mb-2" id="edit-visibility-group">
+                <label class="form-label small fw-semibold mb-1">Visibility</label>
+                <select id="meta-visibility" class="form-select form-select-sm" onchange="editApp.editor.setDirty(true)">
+                  <option value="public">Public (All Staff)</option>
+                  <option value="private">Private (Author &amp; Admins)</option>
+                </select>
+              </div>
 
-        <div class="form-check form-switch mt-2" id="edit-final-group">
-          <input class="form-check-input" type="checkbox" id="meta-is-final" onchange="editApp.editor.setDirty(true)">
-          <label class="form-check-label small fw-semibold" for="meta-is-final">
-            Mark as Final
-          </label>
-          <div class="text-muted" style="font-size: 0.72rem;">Locks editing to author or AD Admins with confirmation.</div>
+              <div class="form-check form-switch mt-2" id="edit-final-group">
+                <input class="form-check-input" type="checkbox" id="meta-is-final" onchange="editApp.editor.setDirty(true)">
+                <label class="form-check-label small fw-semibold" for="meta-is-final">
+                  Mark as Final
+                </label>
+                <div class="text-muted" style="font-size: 0.72rem;">Locks editing to author or AD Admins with confirmation.</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -323,7 +338,8 @@
         const config = await window.BPMN_APP.loadConfig();
         this.api = new BPMNApiClient(config);
 
-        this.diagramId = window.BPMN_APP.getQueryParam("id");
+        const rawId = window.BPMN_APP.getQueryParam("id");
+        this.diagramId = rawId ? rawId.split("@")[0] : null;
         if (!this.diagramId) {
           Swal.fire({
             icon: "error",
@@ -387,15 +403,16 @@
             return;
           }
 
-          // Check Final governance before acquiring lock (protects direct /edit/?id=... URLs too)
+          // Check Published / Final governance before acquiring lock (protects direct /edit/?id=... URLs too)
           this.metadata = await this.api.fetchDiagramMetadata(this.diagramId).catch(() => null);
-          if (this.metadata && this.metadata.is_final) {
+          const hasPublished = Boolean(this.metadata && (this.metadata.latest_version || (this.metadata.versions && this.metadata.versions.length > 0)));
+          if (this.metadata && (this.metadata.is_final || hasPublished)) {
             const user = await window.BPMN_APP.loadUser();
             const policy = (window.BPMN_APP.capabilities && window.BPMN_APP.capabilities.final_edit_policy) || "author_or_admin";
             const isAdmin = Boolean(user && (user.is_admin || user.role === "admin"));
             const isAuthor = Boolean(user && this.metadata.author && user.username === this.metadata.author);
 
-            if ((policy === "admin_only" && !isAdmin) || (policy === "author_or_admin" && !isAdmin && !isAuthor)) {
+            if (this.metadata.is_final && ((policy === "admin_only" && !isAdmin) || (policy === "author_or_admin" && !isAdmin && !isAuthor))) {
               card.innerHTML = `
                 <div class="mb-3"><i class="bi bi-patch-check-fill text-info" style="font-size: 3.5rem;"></i></div>
                 <h4 class="fw-bold mb-2">Marked as Final</h4>
@@ -410,9 +427,12 @@
             }
 
             if (sessionStorage.getItem(`bpmn_final_ack_${this.diagramId}`) !== "1") {
+              const title = this.metadata.is_final
+                ? "This file has been marked as final, proceed?"
+                : `Published version (${this.metadata.latest_version}) exists — edit draft?`;
               const ack = await Swal.fire({
-                title: "This file has been marked as final, proceed?",
-                text: "Modifying a Final diagram will be recorded in the governance audit log.",
+                title,
+                text: "Your changes will be saved as a draft until a new version is published.",
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonText: "Yes, Proceed",
@@ -525,7 +545,7 @@
           Swal.fire({
             icon: "info",
             title: "Request Sent",
-            text: "The current editor has been notified to yield the lock.",
+            text: "The current editor has been notified to release the lock.",
             confirmButtonText: "OK",
           });
         } catch (e) {
@@ -581,10 +601,10 @@
       notifyHandoffRequest(requester) {
         Swal.fire({
           title: "Edit Token Requested",
-          text: `'${requester}' would like to edit this diagram. Would you like to save and yield the lock?`,
+          text: `'${requester}' would like to edit this diagram. Would you like to save and release the lock?`,
           icon: "question",
           showCancelButton: true,
-          confirmButtonText: "Save & Yield",
+          confirmButtonText: "Save & Release",
           cancelButtonText: "Keep Editing",
           confirmButtonColor: "#158cba",
         }).then(async (result) => {

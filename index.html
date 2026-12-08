@@ -615,10 +615,19 @@
             ? `<span class="badge bg-info text-white ms-1" title="Marked as Final"><i class="bi bi-patch-check-fill me-1"></i>Final</span>`
             : "";
 
-          // If offline, use dataStaticServeUrl directly; otherwise use API endpoint
+          const versions = Array.isArray(d.versions) ? d.versions : [];
+          const verCount = versions.length;
+          const verBadge = verCount > 0
+            ? `<span class="badge bg-info-subtle text-info border ms-1" title="Latest published: v${d.latest_version}">${verCount} version${verCount === 1 ? "" : "s"}</span>`
+            : "";
+
+          // If offline, use dataStaticServeUrl per-ID folder directly; otherwise use API endpoint
+          const svgRef = d.latest_version ? `${d.id}@${d.latest_version}` : d.id;
           const previewUrl = this.isOffline && this.api.dataStaticServeUrl
-            ? `${this.api.dataStaticServeUrl.replace(/\/$/, '')}/${encodeURIComponent(d.id)}.svg`
-            : `${this.api.baseUrl}/api/diagram/${encodeURIComponent(d.id)}/svg`;
+            ? (d.latest_version
+                ? `${this.api.dataStaticServeUrl.replace(/\/$/, "")}/${encodeURIComponent(d.id)}/versions/${encodeURIComponent(d.latest_version)}.svg`
+                : `${this.api.dataStaticServeUrl.replace(/\/$/, "")}/${encodeURIComponent(d.id)}/diagram.svg`)
+            : `${this.api.baseUrl}/api/diagram/${encodeURIComponent(svgRef)}/svg`;
 
           const viewLink = `view/?id=${encodeURIComponent(d.id)}`;
           const editLink = `edit/?id=${encodeURIComponent(d.id)}`;
@@ -647,6 +656,7 @@
                     <div class="d-flex align-items-center flex-wrap gap-1">
                       ${visibilityBadge}
                       ${finalBadge}
+                      ${verBadge}
                       ${lockBadge}
                       ${dismissBtn}
                     </div>
@@ -661,6 +671,7 @@
                       <a href="${viewLink}" class="btn btn-primary btn-sm px-3 fw-bold">
                         <i class="bi bi-eye me-1"></i> View
                       </a>
+                      ${verCount > 0 ? `<button type="button" class="btn btn-outline-secondary btn-sm" onclick="libraryApp.showVersionsModal('${d.id}', event)" title="View Published Versions (${verCount})"><i class="bi bi-clock-history"></i></button>` : ""}
                       <a href="${editLink}" onclick="libraryApp.openEditPrompt('${d.id}', event)" class="btn btn-outline-primary btn-sm" title="Edit Process">
                         <i class="bi bi-pencil-square"></i>
                       </a>
@@ -800,6 +811,45 @@
           window.BPMN_APP.clearLocalDraft();
           this.render();
         }
+      }
+
+      showVersionsModal(id, event) {
+        if (event) event.stopPropagation();
+        const d = this.diagrams.find(item => item.id === id);
+        if (!d) return;
+        const versions = (d.versions || []).slice().reverse();
+        const rowsHtml = versions.length
+          ? versions.map(v => {
+              const verUrl = `view/?id=${encodeURIComponent(`${d.id}@${v.version}`)}`;
+              const svgUrl = `${this.api.baseUrl}/api/diagram/${encodeURIComponent(`${d.id}@${v.version}`)}/svg`;
+              const dt = v.published_at ? new Date(v.published_at).toLocaleString() : "";
+              return `
+                <div class="d-flex align-items-center justify-content-between border rounded p-2 mb-2 bg-light">
+                  <div class="text-start">
+                    <div class="fw-bold small text-dark">
+                      v${v.version}
+                      ${v.version === d.latest_version ? '<span class="badge bg-success ms-1">Latest</span>' : ''}
+                    </div>
+                    <div class="text-muted" style="font-size: 0.72rem;">By ${v.published_by || "unknown"}${dt ? ` &bull; ${dt}` : ""}</div>
+                    ${v.notes ? `<div class="small text-secondary mt-1">${v.notes}</div>` : ""}
+                  </div>
+                  <div class="btn-group btn-group-sm flex-shrink-0 ms-2">
+                    <a href="${verUrl}" class="btn btn-primary btn-sm"><i class="bi bi-eye me-1"></i>View</a>
+                    <a href="${svgUrl}" target="_blank" class="btn btn-outline-secondary btn-sm" title="Direct SVG"><i class="bi bi-image"></i></a>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="text-muted small py-3">No published versions yet.</div>`;
+
+        Swal.fire({
+          title: `Published Versions (${versions.length})`,
+          html: `<div class="mb-2 small text-muted">${d.friendly_name}</div><div style="max-height: 320px; overflow-y: auto;">${rowsHtml}</div>`,
+          showConfirmButton: true,
+          confirmButtonText: "Close",
+          confirmButtonColor: "#158cba",
+          width: 560,
+        });
       }
     }
 

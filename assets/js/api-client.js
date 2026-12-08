@@ -153,10 +153,11 @@ class BPMNApiClient {
       console.warn(`[ApiClient] API unavailable for metadata of ${id}. Checking dataStaticServeUrl...`);
     }
 
-    // Static fallback: read {id}.json
+    // Static fallback: read {id}/metadata.json from per-ID folder
     if (this.dataStaticServeUrl) {
       try {
-        const staticJsonUrl = `${this.dataStaticServeUrl.replace(/\/$/, "")}/${cleanId}.json`;
+        const baseId = id.split("@")[0];
+        const staticJsonUrl = `${this.dataStaticServeUrl.replace(/\/$/, "")}/${encodeURIComponent(baseId)}/metadata.json`;
         const res = await fetch(staticJsonUrl);
         if (res.ok) {
           const staticData = await res.json();
@@ -233,10 +234,16 @@ class BPMNApiClient {
       console.warn(`[ApiClient] API service unreachable for XML of ${id}. Checking dataStaticServeUrl...`, apiErr);
     }
 
-    // High-Availability Fallback: Fetch from direct static filestore if defined
+    // High-Availability Fallback: Fetch from per-ID static filestore folder
     if (this.dataStaticServeUrl) {
       try {
-        const staticUrl = `${this.dataStaticServeUrl.replace(/\/$/, "")}/${cleanId}.bpmn`;
+        const parts = id.split("@");
+        const baseId = encodeURIComponent(parts[0]);
+        const ver = parts[1] ? encodeURIComponent(parts[1]) : null;
+        const baseStatic = this.dataStaticServeUrl.replace(/\/$/, "");
+        const staticUrl = ver
+          ? `${baseStatic}/${baseId}/versions/${ver}.bpmn`
+          : `${baseStatic}/${baseId}/diagram.bpmn`;
         console.info(`[ApiClient] Fetching from static filestore fallback: ${staticUrl}`);
         const staticRes = await fetch(staticUrl);
         if (staticRes.ok) {
@@ -334,6 +341,24 @@ class BPMNApiClient {
       throw new Error(`Failed to update metadata (${response.status})`);
     }
 
+    return await response.json();
+  }
+
+  /**
+   * Publishes an immutable version snapshot (e.g. '1.0', '1.2') from the active draft.
+   */
+  async publishVersion(id, version, notes = "") {
+    const baseId = encodeURIComponent(id.split("@")[0]);
+    const url = `${this.baseUrl}/api/diagram/${baseId}/publish`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: this._getHeaders("application/json"),
+      body: JSON.stringify({ version, notes }),
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.detail || `Publish failed (${response.status})`);
+    }
     return await response.json();
   }
 

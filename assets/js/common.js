@@ -82,10 +82,42 @@ window.BPMN_APP = {
   },
 
   /**
+   * Explains browser Local Network / Device Access permission before the first
+   * API request so users understand why the browser may prompt them.
+   */
+  async ensureLocalNetworkConsent() {
+    if (localStorage.getItem("bpmn_local_access_explained") === "1") return;
+    const config = await this.loadConfig();
+    const svcUrl = (config.endpoints && config.endpoints.serviceUrl) || "";
+    const shouldPrompt = Boolean(
+      (config.features && config.features.promptLocalNetworkNotice) ||
+      /localhost|127\.0\.0\.1/i.test(svcUrl)
+    );
+    if (!shouldPrompt || typeof Swal === "undefined") return;
+
+    await Swal.fire({
+      icon: "info",
+      title: "Local Service Connection",
+      html: `
+        <p class="small text-muted mb-2">
+          BPMN Architect connects to the BPMN service (<code>${svcUrl || "local API"}</code>) to load diagrams, manage edit locks, and publish versions.
+        </p>
+        <p class="small text-muted mb-0">
+          Your browser may ask for permission to access local network or device resources — please click <strong>Allow</strong> when prompted.
+        </p>
+      `,
+      confirmButtonText: "Continue",
+      confirmButtonColor: "#158cba",
+    });
+    localStorage.setItem("bpmn_local_access_explained", "1");
+  },
+
+  /**
    * Fetches the current logged in user information (prefers /api/identity, falls back to userInfoUrl).
    */
   async loadUser() {
     if (this.user) return this.user;
+    await this.ensureLocalNetworkConsent();
     const config = await this.loadConfig();
 
     // 1. Try live service /api/identity if available
@@ -182,13 +214,14 @@ window.BPMN_APP = {
     });
     if (!first.isConfirmed) return false;
 
-    if (meta && meta.is_final) {
+    const hasPublished = Boolean(meta && (meta.latest_version || (meta.versions && meta.versions.length > 0)));
+    if (meta && (meta.is_final || hasPublished)) {
       const user = await this.loadUser();
       const policy = (this.capabilities && this.capabilities.final_edit_policy) || "author_or_admin";
       const isAdmin = Boolean(user && (user.is_admin || user.role === "admin"));
       const isAuthor = Boolean(user && meta.author && user.username === meta.author);
 
-      if ((policy === "admin_only" && !isAdmin) || (policy === "author_or_admin" && !isAdmin && !isAuthor)) {
+      if (meta.is_final && ((policy === "admin_only" && !isAdmin) || (policy === "author_or_admin" && !isAdmin && !isAuthor))) {
         await Swal.fire({
           icon: "warning",
           title: "Marked as Final",
@@ -198,9 +231,12 @@ window.BPMN_APP = {
         return false;
       }
 
+      const title = meta.is_final
+        ? "This file has been marked as final, proceed?"
+        : `Published version (${meta.latest_version}) exists — edit draft?`;
       const second = await Swal.fire({
-        title: "This file has been marked as final, proceed?",
-        text: "Modifying a Final diagram will be recorded in the governance audit log.",
+        title,
+        text: "Your changes will be saved as a draft until a new version is published.",
         icon: "warning",
         showCancelButton: true,
         confirmButtonText: "Yes, Proceed",
@@ -209,7 +245,7 @@ window.BPMN_APP = {
       });
       if (!second.isConfirmed) return false;
       try {
-        sessionStorage.setItem(`bpmn_final_ack_${meta.id}`, "1");
+        sessionStorage.setItem(`bpmn_final_ack_${(meta.id || "").split("@")[0]}`, "1");
       } catch (_) {}
     }
 

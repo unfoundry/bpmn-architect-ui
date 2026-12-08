@@ -36,6 +36,7 @@
       <div class="d-flex align-items-center gap-2 border-start ps-2 ps-md-3 min-w-0">
         <span id="header-diagram-name" class="fw-bold text-dark fs-6 text-truncate" style="max-width: 220px;" title="Loading Diagram...">Loading Diagram...</span>
         <span class="badge bg-light text-secondary border d-none d-md-inline-flex"><i class="bi bi-eye me-1"></i>Viewer</span>
+        <span id="header-version-badge" class="badge bg-success text-white d-none"></span>
         <span id="header-final-badge" class="badge bg-info text-white d-none"><i class="bi bi-patch-check-fill me-1"></i>Final</span>
         <span id="header-private-badge" class="badge bg-secondary text-white d-none"><i class="bi bi-eye-slash me-1"></i>Private</span>
         <span id="header-offline-badge" class="badge bg-light text-muted border d-none" title="Connected via static storage. Microservice is offline.">
@@ -96,30 +97,77 @@
         <span class="small fw-bold text-uppercase text-muted"><i class="bi bi-info-circle me-1"></i> Process Information</span>
       </div>
 
-      <div class="sidebar-section">
-        <label class="sidebar-section-title">Process Category</label>
-        <div id="view-meta-project" class="fw-semibold text-secondary small mb-3 text-truncate" title="">-</div>
+      <div class="accordion accordion-flush" id="viewSidebarAccordion">
+        <!-- 1. Process Details -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button py-2 px-3 small fw-bold text-uppercase text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#acc-view-details" aria-expanded="true">
+              Process Details
+            </button>
+          </h2>
+          <div id="acc-view-details" class="accordion-collapse collapse show">
+            <div class="accordion-body p-3">
+              <label class="sidebar-section-title">Process Category</label>
+              <div id="view-meta-project" class="fw-semibold text-secondary small mb-3 text-truncate" title="">-</div>
 
-        <label class="sidebar-section-title">Folder Path</label>
-        <div id="view-meta-folder" class="small text-primary mb-3 text-truncate" title="/"><i class="bi bi-folder2 me-1"></i>/</div>
+              <label class="sidebar-section-title">Folder Path</label>
+              <div id="view-meta-folder" class="small text-primary mb-3 text-truncate" title="/"><i class="bi bi-folder2 me-1"></i>/</div>
 
-        <label class="sidebar-section-title">Flow Name</label>
-        <div id="view-meta-friendly" class="fw-bold text-dark fs-6 mb-3 text-break-wrap" style="max-height: 120px; overflow-y: auto;" title="">-</div>
+              <label class="sidebar-section-title">Flow Name</label>
+              <div id="view-meta-friendly" class="fw-bold text-dark fs-6 mb-3 text-break-wrap" style="max-height: 120px; overflow-y: auto;" title="">-</div>
 
-        <label class="sidebar-section-title">Description</label>
-        <div id="view-meta-description" class="small text-muted mb-0 description-box">No description provided.</div>
-      </div>
-
-      <div class="sidebar-section">
-        <label class="sidebar-section-title">Lock & Collaboration</label>
-        <div id="view-lock-status">
-          <span class="badge bg-light text-secondary border"><i class="bi bi-unlock me-1"></i> Available to edit</span>
+              <label class="sidebar-section-title">Description</label>
+              <div id="view-meta-description" class="small text-muted mb-0 description-box">No description provided.</div>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="sidebar-section" id="view-selected-block-section">
-        <label class="sidebar-section-title">Selected Block Details</label>
-        <div id="view-block-info" class="small text-muted">Click any block on the canvas to inspect its name &amp; description.</div>
+        <!-- 2. Version / Draft -->
+        <div class="accordion-item" id="view-version-section">
+          <h2 class="accordion-header">
+            <button class="accordion-button py-2 px-3 small fw-bold text-uppercase text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#acc-view-version" aria-expanded="true">
+              Version / Draft
+            </button>
+          </h2>
+          <div id="acc-view-version" class="accordion-collapse collapse show">
+            <div class="accordion-body p-3">
+              <select id="view-version-select" class="form-select form-select-sm mb-1">
+                <option value="draft">Active Draft</option>
+              </select>
+              <div id="view-version-note" class="text-muted" style="font-size: 0.72rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Lock & Collaboration -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed py-2 px-3 small fw-bold text-uppercase text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#acc-view-lock" aria-expanded="false">
+              Lock &amp; Collaboration
+            </button>
+          </h2>
+          <div id="acc-view-lock" class="accordion-collapse collapse">
+            <div class="accordion-body p-3">
+              <div id="view-lock-status">
+                <span class="badge bg-light text-secondary border"><i class="bi bi-unlock me-1"></i> Available to edit</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Selected Block Details -->
+        <div class="accordion-item" id="view-selected-block-section">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed py-2 px-3 small fw-bold text-uppercase text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#acc-view-block" aria-expanded="false">
+              Selected Block Details
+            </button>
+          </h2>
+          <div id="acc-view-block" class="accordion-collapse collapse">
+            <div class="accordion-body p-3">
+              <div id="view-block-info" class="small text-muted">Click any block on the canvas to inspect its name &amp; description.</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="sidebar-section mt-auto">
@@ -128,8 +176,8 @@
         <a id="sidebar-edit-btn" href="#" class="btn btn-outline-primary btn-sm w-100 fw-bold mb-2">
           <i class="bi bi-pencil-square me-1"></i> Open in Editor
         </a>
-        <button id="btn-toggle-final" type="button" class="btn btn-outline-info btn-sm w-100 fw-semibold d-none" onclick="viewApp.toggleFinalStatus()">
-          <i class="bi bi-patch-check me-1"></i> Mark as Final
+        <button id="btn-publish-version" type="button" class="btn btn-outline-success btn-sm w-100 fw-semibold d-none" onclick="viewApp.publishVersionPrompt()">
+          <i class="bi bi-tag me-1"></i> Publish Version
         </button>
       </div>
     </aside>
@@ -188,9 +236,12 @@
           }).then(() => window.location.href = "../");
           return;
         }
+        this.baseId = this.diagramId.split("@")[0];
+        this.requestedVersion = this.diagramId.includes("@") ? this.diagramId.split("@")[1] : null;
+        this.forceDraft = window.BPMN_APP.getQueryParam("draft") === "true";
 
         // Set edit & embed links with governance confirmation
-        const editUrl = `../edit/?id=${encodeURIComponent(this.diagramId)}`;
+        const editUrl = `../edit/?id=${encodeURIComponent(this.baseId)}`;
         const embedUrl = `../embed/?id=${encodeURIComponent(this.diagramId)}`;
         const btnEdit = document.getElementById("btn-edit-process");
         const sideEdit = document.getElementById("sidebar-edit-btn");
@@ -229,20 +280,29 @@
 
       async loadDiagram() {
         try {
-          // Fetch XML (supports high-availability static filestore fallback!)
-          const xml = await this.api.fetchDiagramXml(this.diagramId);
-          await this.viewer.loadXml(xml);
-
-          // Fetch metadata & lock status (falls back to static {id}.json or recents cache)
+          // Fetch metadata first so normal staff default to latest published version when available
           this.metadata = await this.api.fetchDiagramMetadata(this.diagramId).catch(() => ({
-            id: this.diagramId,
-            friendly_name: this.diagramId,
+            id: this.baseId,
+            friendly_name: this.baseId,
             project_name: "Static Diagram",
             project_description: "",
             author: "Unknown",
             updated_at: null,
+            versions: [],
+            latest_version: null,
             _isStaticFallback: true
           }));
+
+          let targetRef = this.diagramId;
+          if (!this.requestedVersion && !this.forceDraft && this.metadata && this.metadata.latest_version) {
+            targetRef = `${this.baseId}@${this.metadata.latest_version}`;
+            this.activeDisplayedVersion = this.metadata.latest_version;
+          } else {
+            this.activeDisplayedVersion = this.requestedVersion;
+          }
+
+          const xml = await this.api.fetchDiagramXml(targetRef);
+          await this.viewer.loadXml(xml);
 
           if (this.metadata) {
             this.renderMetadata(this.metadata);
@@ -274,6 +334,42 @@
 
         document.getElementById("header-final-badge")?.classList.toggle("d-none", !meta.is_final);
         document.getElementById("header-private-badge")?.classList.toggle("d-none", meta.visibility !== "private");
+        const verBadge = document.getElementById("header-version-badge");
+        if (verBadge) {
+          if (this.activeDisplayedVersion) {
+            verBadge.className = "badge bg-success text-white";
+            verBadge.innerText = `v${this.activeDisplayedVersion}`;
+          } else {
+            verBadge.className = "badge bg-warning text-dark";
+            verBadge.innerText = "Draft";
+          }
+        }
+
+        // Populate Version Switcher dropdown
+        const verSelect = document.getElementById("view-version-select");
+        const verNote = document.getElementById("view-version-note");
+        if (verSelect) {
+          const versions = (meta.versions || []).slice().reverse();
+          let opts = versions.map(v => {
+            const isLatest = v.version === meta.latest_version;
+            return `<option value="${v.version}" ${this.activeDisplayedVersion === v.version ? "selected" : ""}>v${v.version}${isLatest ? " (Latest Published)" : ""}</option>`;
+          }).join("");
+          opts += `<option value="draft" ${!this.activeDisplayedVersion ? "selected" : ""}>Active Draft (Unpublished)</option>`;
+          verSelect.innerHTML = opts;
+          verSelect.onchange = () => {
+            const val = verSelect.value;
+            if (val === "draft") {
+              window.location.href = `?id=${encodeURIComponent(this.baseId)}&draft=true`;
+            } else {
+              window.location.href = `?id=${encodeURIComponent(`${this.baseId}@${val}`)}`;
+            }
+          };
+          if (verNote) {
+            verNote.innerText = this.activeDisplayedVersion
+              ? `Viewing frozen published snapshot v${this.activeDisplayedVersion}.`
+              : "Viewing the active editable draft.";
+          }
+        }
 
         const projectEl = document.getElementById("view-meta-project");
         projectEl.innerText = meta.project_name || "Uncategorized";
@@ -356,57 +452,64 @@
           }
         }
 
-        // Author / Admin: show "Mark as Final" / "Re-open" governance toggle when online
-        const toggleFinalBtn = document.getElementById("btn-toggle-final");
-        if (toggleFinalBtn) {
+        // Author / Admin: show "Publish Version" button when online
+        const pubBtn = document.getElementById("btn-publish-version");
+        if (pubBtn) {
           const user = window.BPMN_APP && window.BPMN_APP.user;
-          const caps = (window.BPMN_APP && window.BPMN_APP.capabilities) || {};
-          const canToggle = !isOffline && caps.allow_final_locking !== false && user &&
+          const canPublish = !isOffline && user &&
             (user.is_admin || user.role === "admin" || (meta.author && user.username === meta.author));
-          toggleFinalBtn.classList.toggle("d-none", !canToggle);
-          if (canToggle) {
-            if (meta.is_final) {
-              toggleFinalBtn.className = "btn btn-outline-warning btn-sm w-100 fw-semibold";
-              toggleFinalBtn.innerHTML = `<i class="bi bi-unlock me-1"></i> Re-open (Unmark Final)`;
-            } else {
-              toggleFinalBtn.className = "btn btn-outline-info btn-sm w-100 fw-semibold";
-              toggleFinalBtn.innerHTML = `<i class="bi bi-patch-check me-1"></i> Mark as Final`;
-            }
-          }
+          pubBtn.classList.toggle("d-none", !canPublish);
         }
       }
 
-      async toggleFinalStatus() {
+      async publishVersionPrompt() {
         if (!this.metadata) return;
-        const nextFinal = !this.metadata.is_final;
-        const confirm = await Swal.fire({
-          title: nextFinal ? "Mark diagram as Final?" : "Re-open Final diagram?",
-          text: nextFinal
-            ? "Users will see an extra warning before editing, and only you or an admin can edit or re-open it."
-            : "This will remove the Final lock status from the diagram.",
-          icon: "question",
-          showCancelButton: true,
-          confirmButtonText: nextFinal ? "Mark as Final" : "Re-open",
-          confirmButtonColor: nextFinal ? "#158cba" : "#ff851b",
-        });
-        if (!confirm.isConfirmed) return;
+        const latest = this.metadata.latest_version || "";
+        let suggested = "1.0";
+        if (latest && /^\d+\.\d+$/.test(latest)) {
+          const parts = latest.split(".");
+          suggested = `${parts[0]}.${parseInt(parts[1], 10) + 1}`;
+        }
 
+        const { value: formValues } = await Swal.fire({
+          title: "Publish Version",
+          html: `
+            <div class="text-start">
+              <p class="small text-muted mb-2">Creates an immutable snapshot of the current active draft (accessible via <code>${this.baseId}@&lt;version&gt;</code>).</p>
+              <label class="form-label small fw-bold">Version Tag <span class="text-danger">*</span></label>
+              <input id="swal-ver-tag" class="form-control form-control-sm mb-2 font-monospace" value="${suggested}" placeholder="e.g. 1.0 or 1.2">
+              <label class="form-label small fw-bold">Release Notes (optional)</label>
+              <textarea id="swal-ver-notes" class="form-control form-control-sm" rows="2" placeholder="Summary of clinical or operational changes..."></textarea>
+            </div>
+          `,
+          showCancelButton: true,
+          confirmButtonText: "Publish Snapshot",
+          confirmButtonColor: "#158cba",
+          preConfirm: () => {
+            const version = document.getElementById("swal-ver-tag").value.trim();
+            const notes = document.getElementById("swal-ver-notes").value.trim();
+            if (!version) {
+              Swal.showValidationMessage("Please enter a version tag.");
+              return false;
+            }
+            return { version, notes };
+          },
+        });
+
+        if (!formValues) return;
         try {
-          const res = await this.api.updateMetadata(this.diagramId, { is_final: nextFinal });
-          if (res && res.metadata) {
-            this.metadata = { ...this.metadata, ...res.metadata };
-            this.renderMetadata(this.metadata);
-          }
+          await this.api.publishVersion(this.baseId, formValues.version, formValues.notes);
           Swal.fire({
-            toast: true,
-            position: "top-end",
             icon: "success",
-            title: nextFinal ? "Marked as Final" : "Diagram re-opened",
-            timer: 1800,
+            title: `Published v${formValues.version}`,
+            text: "Normal staff will now see this version by default.",
+            timer: 1600,
             showConfirmButton: false,
+          }).then(() => {
+            window.location.href = `?id=${encodeURIComponent(`${this.baseId}@${formValues.version}`)}`;
           });
         } catch (err) {
-          Swal.fire({ icon: "error", title: "Update Failed", text: err.message });
+          Swal.fire({ icon: "error", title: "Publish Failed", text: err.message });
         }
       }
 
@@ -434,6 +537,10 @@
           <div class="badge bg-light text-secondary border mb-2">${el.type.replace("bpmn:", "")}</div>
           <div class="description-box small">${docs || "No block description."}</div>
         `;
+        const accEl = document.getElementById("acc-view-block");
+        if (accEl && !accEl.classList.contains("show")) {
+          bootstrap.Collapse.getOrCreateInstance(accEl, { toggle: false }).show();
+        }
       }
 
       async downloadBpmn() {
